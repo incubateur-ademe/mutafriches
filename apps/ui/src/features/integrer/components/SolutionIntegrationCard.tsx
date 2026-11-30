@@ -50,9 +50,9 @@ export function SolutionIntegrationCard({
         <div className="fr-card__footer">{action}</div>
       </div>
       <div className="fr-card__header">
-        <div className="fr-card__img">
-          {/* Visuels pré-recadrés au format du cadre ; sur cadre étroit, on garde la droite (tableaux de bord) */}
-          <img className="fr-responsive-img object-right!" src={image} alt="" loading="lazy" />
+        <div className="fr-card__img fr-background-alt--blue-cumulus">
+          {/* Visuels détourés (fond transparent, ombre incluse) : contain les centre entiers sur le fond bleu */}
+          <img className="fr-responsive-img object-contain!" src={image} alt="" loading="lazy" />
         </div>
       </div>
     </div>
