@@ -35,3 +35,7 @@ export function ecrireRayonIcpeTest(rayon: RayonIcpeTest): void {
 export function estRayonIcpeDEssai(rayon: number | undefined): rayon is RayonIcpeTest {
   return rayon !== undefined && rayon !== RAYON_ICPE_DEFAUT_METRES && estRayonIcpeTest(rayon);
 }
+
+export function formaterRayonIcpe(rayon: number): string {
+  return `${rayon.toLocaleString("fr-FR")} m`;
+}

@@ -1,6 +1,10 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { EnrichissementOutputDto, MutabiliteOutputDto } from "@mutafriches/shared-types";
+import {
+  EnrichissementOutputDto,
+  MutabiliteOutputDto,
+  RAYON_ICPE_DEFAUT_METRES,
+} from "@mutafriches/shared-types";
 import { SiteIdentificationSection } from "./sections/SiteIdentificationSection";
 import { EnrichissementSection } from "./sections/EnrichissementSection";
 import { DonneesComplementairesSection } from "./sections/DonneesComplementairesSection";
@@ -13,6 +17,7 @@ import { RawJsonSection } from "./sections/RawJsonSection";
 import { buildDonneesComplementaires } from "@features/resultats/utils/mutability.mapper";
 import { useTiroir } from "../hooks/useTiroir";
 import { estRayonIcpeDEssai } from "../utils/rayon-icpe-test.store";
+import { RayonIcpeBadge } from "./RayonIcpeBadge";
 import "./DebugPanel.css";
 
 export interface DebugPanelProps {
@@ -33,6 +38,10 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
 
   const drawerContent = (
     <>
+      {enrichmentData && (
+        <RayonIcpeBadge rayon={enrichmentData.rayonIcpeTest ?? RAYON_ICPE_DEFAUT_METRES} />
+      )}
+
       {/* Bouton flottant */}
       <button
         type="button"

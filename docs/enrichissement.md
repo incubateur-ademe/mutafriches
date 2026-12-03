@@ -515,7 +515,9 @@ pré-sélection pollution (domaine suivant).
 `POST /enrichissement?rayonIcpe=100|500|1000` remplace le rayon de 500 m de la règle ICPE, pour
 le risque comme pour la pollution, afin de comparer les effets de seuil avant arbitrage
 (ADR-0057). Dans l'interface, le panneau latéral « Réglages d'essai » de `/analyser` (visible en
-développement et en staging, comme le panneau de diagnostic) transmet le choix.
+développement et en staging, comme le panneau de diagnostic) transmet le choix. Une étiquette
+« Rayon ICPE : … » reste affichée au-dessus du bouton des panneaux, de `/analyser` aux
+résultats : elle donne le rayon choisi, puis celui de l'analyse en cours.
 
 - Accepté en `staging` et en `development` seulement ; **ignoré en production** et quand
   `NODE_ENV` est absent. Une valeur hors liste est rejetée en 400.

@@ -6,6 +6,8 @@ import {
   type RayonIcpeTest,
 } from "@mutafriches/shared-types";
 import { useTiroir } from "../hooks/useTiroir";
+import { formaterRayonIcpe } from "../utils/rayon-icpe-test.store";
+import { RayonIcpeBadge } from "./RayonIcpeBadge";
 import "./DebugPanel.css";
 
 export interface RayonIcpePanelProps {
@@ -13,14 +15,14 @@ export interface RayonIcpePanelProps {
   onChange: (rayon: RayonIcpeTest) => void;
 }
 
-const formaterRayon = (rayon: number): string => `${rayon.toLocaleString("fr-FR")} m`;
-
 // Réglage d'essai du rayon de la règle ICPE, avant de lancer l'analyse (ADR-0057)
 export const RayonIcpePanel: React.FC<RayonIcpePanelProps> = ({ rayon, onChange }) => {
   const { isOpen, ouvrir, fermer } = useTiroir();
 
   return createPortal(
     <>
+      <RayonIcpeBadge rayon={rayon} />
+
       <button
         type="button"
         className="fr-btn debug-panel__trigger"
@@ -82,7 +84,7 @@ export const RayonIcpePanel: React.FC<RayonIcpePanelProps> = ({ rayon, onChange 
                     onChange={() => onChange(valeur)}
                   />
                   <label className="fr-label" htmlFor={`rayon-icpe-${valeur}`}>
-                    {formaterRayon(valeur)}
+                    {formaterRayonIcpe(valeur)}
                     {valeur === RAYON_ICPE_DEFAUT_METRES && (
                       <span className="fr-hint-text">Règle en vigueur</span>
                     )}
@@ -95,13 +97,12 @@ export const RayonIcpePanel: React.FC<RayonIcpePanelProps> = ({ rayon, onChange 
           <div className="fr-callout fr-callout--sm">
             <p className="fr-callout__text fr-text--sm">
               Seules comptent les installations soumises à autorisation ou à enregistrement : en
-              exploitation pour le risque, en exploitation ou fermées pour la pollution. Le rayon
-              des secteurs d'information sur les sols reste à 1 km.
+              exploitation pour le risque, en exploitation ou fermées pour la pollution.
             </p>
             <p className="fr-callout__text fr-text--sm">
-              Une analyse lancée avec un autre rayon que {formaterRayon(RAYON_ICPE_DEFAUT_METRES)}{" "}
-              est un essai : elle ne passe pas par le cache et n'est pas enregistrée. Le choix
-              disparaît à la fermeture de l'onglet.
+              Ce réglage ne change que les ICPE. Les autres sources gardent leur rayon : un secteur
+              d'information sur les sols (SIS) à moins de 1 km déclenche toujours le risque et la
+              pollution, quel que soit le rayon choisi ici.
             </p>
           </div>
         </div>
