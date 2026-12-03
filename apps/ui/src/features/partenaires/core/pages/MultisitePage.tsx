@@ -227,7 +227,7 @@ const MultisiteView: React.FC<{ config: PartnerConfig }> = ({ config }) => {
     <Layout fullWidth>
       <div className="fr-container fr-py-4w">
         <div className="fr-mb-4w">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between">
             <h1 className="fr-h3 fr-mb-1w">{config.nom}</h1>
             <div className="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mb-0">
               <PartagerButton slug={config.slug} nom={config.nom} />

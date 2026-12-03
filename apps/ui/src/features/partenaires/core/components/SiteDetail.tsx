@@ -109,7 +109,7 @@ export const SiteDetail: React.FC<SiteDetailProps> = ({
     <div className="mf-ms-detail">
       {/* En-tête du site (hauteur limitée : la liste des parcelles défile) */}
       <div className="fr-callout fr-callout--blue-ecume fr-mb-2w">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between">
           <h2 className="fr-callout__title fr-h4 fr-mb-0">{titreSite}</h2>
           {canRename && (
             <button
@@ -125,7 +125,7 @@ export const SiteDetail: React.FC<SiteDetailProps> = ({
         <p className="fr-text--sm fr-mt-1w fr-mb-1v">
           Identifiant : <strong>{site.idtup}</strong>
         </p>
-        <div className="fr-text--sm max-h-20 overflow-y-auto">
+        <div className="fr-text--sm overflow-y-auto">
           {site.parcelles.length} parcelle{site.parcelles.length > 1 ? "s" : ""} :{" "}
           {site.parcelles.join(", ")}
         </div>

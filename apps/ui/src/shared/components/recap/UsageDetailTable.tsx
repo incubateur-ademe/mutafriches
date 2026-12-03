@@ -23,7 +23,7 @@ function formatPonderation(poids: number): string {
 const EnTeteInfobulle: React.FC<EnTeteInfobulleProps> = ({ libelle, texte }) => {
   const tooltipId = `tooltip-${useId()}`;
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center">
       {libelle}
       <button aria-describedby={tooltipId} type="button" className="fr-btn--tooltip fr-btn">
         infobulle

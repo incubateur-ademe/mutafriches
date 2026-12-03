@@ -7,7 +7,7 @@ export function MutabiliteSection() {
             <img
               src="/illustrations/landing/questceque-mutabilite.png"
               alt="Vue aérienne d'une friche avec des panneaux solaires"
-              className="fr-responsive-img rounded-lg"
+              className="fr-responsive-img"
               loading="lazy"
             />
           </div>

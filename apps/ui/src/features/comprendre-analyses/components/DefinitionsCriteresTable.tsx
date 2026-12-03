@@ -132,7 +132,7 @@ export function DefinitionsCriteresTable() {
                           >
                             {DEFINITIONS_CRITERES[critere.cle]}
                           </td>
-                          <td rowSpan={critere.lignes.length} className="fr-cell--center font-bold">
+                          <td rowSpan={critere.lignes.length} className="fr-cell--center">
                             {formatPoids(critere.poids)}
                           </td>
                         </>

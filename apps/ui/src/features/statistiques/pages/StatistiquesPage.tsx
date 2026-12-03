@@ -53,7 +53,7 @@ export function StatistiquesPage() {
   return (
     <Layout>
       <div className="content-editorial fr-col-12">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between">
           <nav role="navigation" className="fr-breadcrumb" aria-label="vous etes ici :">
             <button
               type="button"

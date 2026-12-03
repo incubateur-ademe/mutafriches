@@ -72,7 +72,7 @@ export function CommentCaMarcheSection() {
               </Link>
             </div>
             <div className="fr-col-12 fr-col-md-5">
-              <div className="rounded-lg overflow-hidden">
+              <div className="overflow-hidden">
                 <img
                   src="/illustrations/landing/commentcamarche-1.png"
                   alt="Capture d'écran de l'étape de qualification"
@@ -101,7 +101,7 @@ export function CommentCaMarcheSection() {
               </Link>
             </div>
             <div className="fr-col-12 fr-col-md-5">
-              <div className="rounded-lg overflow-hidden">
+              <div className="overflow-hidden">
                 <img
                   src="/illustrations/landing/commentcamarche-2.png"
                   alt="Capture d'écran des résultats d'analyse"
