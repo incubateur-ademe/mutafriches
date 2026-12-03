@@ -58,6 +58,10 @@ export const GEORISQUES_NOMBRE_RESULTATS_RECENTS = {
   ICPE: 5, // 5 ICPE les plus proches
 } as const;
 
+// L'API ne trie pas par distance : tout lire en une page pour ne manquer aucune fiche proche.
+// 137 fiches à 1 km dans le centre de Marseille, 1000 acceptées par page (ADR-0057).
+export const GEORISQUES_TAILLE_PAGE_ICPE = 1000;
+
 /**
  * Sources de données GeoRisques
  */

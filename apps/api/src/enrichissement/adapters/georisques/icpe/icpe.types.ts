@@ -55,16 +55,19 @@ export interface IcpeApiData {
   eolienne: boolean;
   industrie: boolean;
   prioriteNationale: boolean;
-  statutSeveso: string;
+  // « Seveso seuil haut », « Seveso seuil bas », « Non Seveso » ou null
+  statutSeveso: string | null;
   ied: boolean;
-  etatActivite: string;
+  // « En exploitation avec titre », « En fin d'exploitation »… null hors autorisation/enregistrement
+  etatActivite: string | null;
   codeAIOT: string;
   siret: string;
   coordonneeXAIOT: number;
   coordonneeYAIOT: number;
   systemeCoordonneesAIOT: string;
   serviceAIOT: string;
-  regime: string;
+  // « Autorisation », « Enregistrement », « Autres régimes » ou « Non ICPE »
+  regime: string | null;
   rubriques: IcpeRubrique[];
   inspections: IcpeInspection[];
   documentsHorsInspection: IcpeFichier[];
@@ -86,14 +89,15 @@ export interface IcpeApiResponse {
 }
 
 /**
- * Régime d'autorisation ICPE
+ * Distance en mètres à l'installation la plus proche, par catégorie retenue par la règle
+ * ICPE (ADR-0057). Seules les installations soumises à autorisation ou enregistrement y
+ * figurent ; une catégorie absente = aucune installation de ce type dans le rayon de recherche.
  */
-export type IcpeRegime = "A" | "E" | "AUTRE";
-
-/**
- * Statut SEVESO
- */
-export type IcpeStatutSeveso = "1" | "2" | "3"; // 1: Seuil haut, 2: Seuil bas, 3: Non Seveso
+export interface DistancesIcpeParCategorie {
+  enExploitation?: number;
+  fermee?: number;
+  etatNonRenseigne?: number;
+}
 
 /**
  * Résumé d'une installation classée (pour affichage simplifié)
@@ -104,9 +108,9 @@ export interface IcpeSummary {
   adresseComplete: string;
   commune: string;
   codePostal: string;
-  regime: string;
-  statutSeveso: string;
-  etatActivite: string;
+  regime: string | null;
+  statutSeveso: string | null;
+  etatActivite: string | null;
   prioriteNationale: boolean;
   ied: boolean;
   coordonnees: {
@@ -129,8 +133,9 @@ export interface IcpeResultNormalized {
   presenceSeveso: boolean;
   nombreSeveso: number;
   presencePrioriteNationale: boolean;
-  plusProche?: IcpeSummary; // ICPE la plus proche
+  plusProche?: IcpeSummary; // Fiche la plus proche, tous régimes confondus
   distancePlusProche?: number; // Distance en mètres
+  distancesParCategorie?: DistancesIcpeParCategorie; // Recherche par coordonnées uniquement
   source: string;
   dateRecuperation: string;
 }

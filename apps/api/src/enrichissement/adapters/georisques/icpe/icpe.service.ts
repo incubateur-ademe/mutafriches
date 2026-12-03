@@ -17,8 +17,10 @@ import {
   GEORISQUES_TIMEOUT_MS,
   GEORISQUES_RAYONS_DEFAUT,
   GEORISQUES_NOMBRE_RESULTATS_RECENTS,
+  GEORISQUES_TAILLE_PAGE_ICPE,
 } from "../georisques.constants";
 import { calculateDistance } from "../../shared/distance.utils";
+import { distancesParCategorie, estSeveso } from "./icpe.classification";
 
 @Injectable()
 export class IcpeService {
@@ -39,7 +41,7 @@ export class IcpeService {
 
     try {
       const url = `${this.baseUrl}${GEORISQUES_ENDPOINTS.ICPE}`;
-      const pageSize = params.pageSize || 100;
+      const pageSize = params.pageSize || GEORISQUES_TAILLE_PAGE_ICPE;
 
       this.logger.debug(`Appel API ICPE par code INSEE: ${url}?code_insee=${params.codeInsee}`);
 
@@ -123,7 +125,7 @@ export class IcpeService {
       const url = `${this.baseUrl}${GEORISQUES_ENDPOINTS.ICPE}`;
       const latlon = `${params.longitude},${params.latitude}`;
       const rayon = params.rayon || GEORISQUES_RAYONS_DEFAUT.ICPE;
-      const pageSize = params.pageSize || 100;
+      const pageSize = params.pageSize || GEORISQUES_TAILLE_PAGE_ICPE;
 
       this.logger.debug(`Appel API ICPE par latlon: ${url}?latlon=${latlon}&rayon=${rayon}`);
 
@@ -140,6 +142,14 @@ export class IcpeService {
 
       const data = response.data;
 
+      // L'API ne trie pas par distance : une page tronquée peut cacher la fiche la plus proche
+      if (data?.total_pages > 1) {
+        this.logger.warn(
+          `ICPE tronquées (lat=${params.latitude.toFixed(5)}, lon=${params.longitude.toFixed(5)}) : ` +
+            `${data.results} fiches, ${pageSize} lues`,
+        );
+      }
+
       // Gérer les réponses vides
       if (!data || !data.data || data.data.length === 0) {
         this.logger.log(
@@ -153,6 +163,7 @@ export class IcpeService {
           presenceSeveso: false,
           nombreSeveso: 0,
           presencePrioriteNationale: false,
+          distancesParCategorie: {},
           source: GEORISQUES_SOURCES.ICPE,
           dateRecuperation: new Date().toISOString(),
         };
@@ -214,9 +225,7 @@ export class IcpeService {
     const nombreIcpe = data.results;
 
     // Compter les installations SEVESO
-    const nombreSeveso = data.data.filter(
-      (icpe) => icpe.statutSeveso === "1" || icpe.statutSeveso === "2",
-    ).length;
+    const nombreSeveso = data.data.filter((icpe) => estSeveso(icpe.statutSeveso)).length;
     const presenceSeveso = nombreSeveso > 0;
 
     // Compter les installations priorité nationale
@@ -253,9 +262,7 @@ export class IcpeService {
     const nombreIcpe = data.results;
 
     // Compter les installations SEVESO
-    const nombreSeveso = data.data.filter(
-      (icpe) => icpe.statutSeveso === "1" || icpe.statutSeveso === "2",
-    ).length;
+    const nombreSeveso = data.data.filter((icpe) => estSeveso(icpe.statutSeveso)).length;
     const presenceSeveso = nombreSeveso > 0;
 
     // Compter les installations priorité nationale
@@ -289,6 +296,7 @@ export class IcpeService {
       presencePrioriteNationale,
       plusProche,
       distancePlusProche: plusProche?.distance,
+      distancesParCategorie: distancesParCategorie(icpeAvecDistance),
       source: GEORISQUES_SOURCES.ICPE,
       dateRecuperation: new Date().toISOString(),
     };
