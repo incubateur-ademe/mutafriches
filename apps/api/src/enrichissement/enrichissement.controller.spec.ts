@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { HttpException, HttpStatus } from "@nestjs/common";
 import {
   SourceUtilisation,
@@ -65,6 +65,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
       expect(result).toEqual(mockOutput);
     });
@@ -83,6 +84,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
       expect(enrichissementService.enrichir).toHaveBeenCalledTimes(1);
     });
@@ -212,6 +214,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -230,6 +233,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -250,6 +254,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
       expect(enrichissementService.enrichir).toHaveBeenNthCalledWith(
         2,
@@ -257,6 +262,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
       expect(enrichissementService.enrichir).toHaveBeenNthCalledWith(
         3,
@@ -264,6 +270,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -526,6 +533,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.IFRAME_INTEGREE,
         "cartofriches.fr",
         false,
+        {},
       );
     });
 
@@ -543,6 +551,7 @@ describe("EnrichissementController", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -562,7 +571,77 @@ describe("EnrichissementController", () => {
         SourceUtilisation.SITE_STANDALONE,
         undefined,
         false,
+        {},
       );
+    });
+  });
+
+  describe("POST /enrichissement - Rayon ICPE d'essai", () => {
+    const appeler = (rayonIcpe?: string): Promise<unknown> =>
+      controller.enrichirParcelle(
+        { identifiant: "29232000AB0123" },
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        rayonIcpe,
+      );
+
+    const optionsTransmises = (): unknown => enrichissementService.enrichir.mock.calls[0][4];
+
+    beforeEach(() => {
+      enrichissementService.enrichir.mockResolvedValue({ identifiantParcelle: "29232000AB0123" });
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each(["staging", "development"])("transmet le rayon en %s", async (environnement) => {
+      vi.stubEnv("NODE_ENV", environnement);
+
+      await appeler("100");
+
+      expect(optionsTransmises()).toEqual({ rayonIcpeMetres: 100 });
+    });
+
+    it("ne traite pas le rayon en vigueur comme un essai", async () => {
+      vi.stubEnv("NODE_ENV", "staging");
+
+      await appeler("500");
+
+      expect(optionsTransmises()).toEqual({});
+    });
+
+    it("ignore le rayon en production", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+
+      await appeler("100");
+
+      expect(optionsTransmises()).toEqual({});
+    });
+
+    it("ignore le rayon quand NODE_ENV est absent", async () => {
+      vi.stubEnv("NODE_ENV", "");
+
+      await appeler("1000");
+
+      expect(optionsTransmises()).toEqual({});
+    });
+
+    it("rejette en 400 un rayon hors liste", async () => {
+      vi.stubEnv("NODE_ENV", "staging");
+
+      await expect(appeler("250")).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
+      expect(enrichissementService.enrichir).not.toHaveBeenCalled();
+    });
+
+    it("rejette en 400 un rayon non numérique", async () => {
+      vi.stubEnv("NODE_ENV", "staging");
+
+      await expect(appeler("abc")).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
     });
   });
 });

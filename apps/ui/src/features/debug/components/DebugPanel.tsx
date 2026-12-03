@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { EnrichissementOutputDto, MutabiliteOutputDto } from "@mutafriches/shared-types";
 import { SiteIdentificationSection } from "./sections/SiteIdentificationSection";
@@ -11,6 +11,8 @@ import { DiagnosticZonagesSection } from "./sections/DiagnosticZonagesSection";
 import { SourcesMetadataSection } from "./sections/SourcesMetadataSection";
 import { RawJsonSection } from "./sections/RawJsonSection";
 import { buildDonneesComplementaires } from "@features/resultats/utils/mutability.mapper";
+import { useTiroir } from "../hooks/useTiroir";
+import { estRayonIcpeDEssai } from "../utils/rayon-icpe-test.store";
 import "./DebugPanel.css";
 
 export interface DebugPanelProps {
@@ -26,36 +28,8 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   mutabilityData,
   identifiantSite,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleOpen = useCallback(() => setIsOpen(true), []);
-  const handleClose = useCallback(() => setIsOpen(false), []);
-
-  // Fermeture sur Escape
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        handleClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, handleClose]);
-
-  // Bloquer le scroll du body quand le tiroir est ouvert
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
+  const { isOpen, ouvrir: handleOpen, fermer: handleClose } = useTiroir();
+  const rayonIcpeTest = enrichmentData?.rayonIcpeTest;
 
   const drawerContent = (
     <>
@@ -101,6 +75,15 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
 
         {/* Contenu scrollable */}
         <div className="debug-panel__content">
+          {estRayonIcpeDEssai(rayonIcpeTest) && (
+            <div className="fr-alert fr-alert--warning fr-alert--sm fr-mb-2w">
+              <p>
+                Essai : rayon ICPE de {rayonIcpeTest.toLocaleString("fr-FR")} m. Cette analyse n'est
+                ni mise en cache ni enregistrée.
+              </p>
+            </div>
+          )}
+
           <SiteIdentificationSection
             enrichmentData={enrichmentData}
             identifiantSite={identifiantSite}

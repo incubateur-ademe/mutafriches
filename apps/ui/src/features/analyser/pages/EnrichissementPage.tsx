@@ -9,6 +9,7 @@ import { TypeEvenement } from "@mutafriches/shared-types";
 import { useEventTracking } from "../../../shared/hooks/useEventTracking";
 import { EnrichmentLoadingCallout } from "../components/EnrichmentLoadingCallout";
 import { transformEnrichmentToUiData } from "../utils/enrichissment.mapper";
+import { estRayonIcpeDEssai } from "../../debug/utils/rayon-icpe-test.store";
 
 const MIN_LOADING_TIME = 3000; // 3 secondes minimum
 
@@ -17,6 +18,8 @@ interface LocationState {
   identifiant?: string;
   /** Nouveau format : tableau d'identifiants */
   identifiants?: string[];
+  /** Rayon ICPE d'essai choisi sur la page d'analyse (dev et staging) */
+  rayonIcpe?: number;
 }
 
 export const EnrichissementPage: React.FC = () => {
@@ -39,6 +42,9 @@ export const EnrichissementPage: React.FC = () => {
     () => (identifiantsKey ? identifiantsKey.split(",") : []),
     [identifiantsKey],
   );
+  const rayonIcpe = estRayonIcpeDEssai(locationState?.rayonIcpe)
+    ? locationState.rayonIcpe
+    : undefined;
 
   useEffect(() => {
     setCurrentStep(1);
@@ -63,7 +69,9 @@ export const EnrichissementPage: React.FC = () => {
       const startTime = Date.now();
 
       try {
-        const enrichmentResult = await enrichissementService.enrichirSite(identifiants);
+        const enrichmentResult = await enrichissementService.enrichirSite(identifiants, {
+          rayonIcpe,
+        });
         const uiData = transformEnrichmentToUiData(enrichmentResult);
 
         // Calculer le temps écoulé
@@ -98,7 +106,7 @@ export const EnrichissementPage: React.FC = () => {
     };
 
     enrichirSite();
-  }, [identifiants, identifiantsKey, navigate, setEnrichmentData, track]);
+  }, [identifiants, identifiantsKey, rayonIcpe, navigate, setEnrichmentData, track]);
 
   const handleRetry = () => {
     if (identifiants.length > 0) {

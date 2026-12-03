@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException } from "@nestjs/common";
 import { OrchestrateurService } from "./orchestrateur.service";
@@ -450,6 +450,58 @@ describe("OrchestrateurService", () => {
       expect(saveCall[1]).toBeUndefined();
 
       expect(result.evaluationId).toBe("eval-new");
+    });
+
+    describe("enrichissement d'essai (rayon ICPE)", () => {
+      const mockResultatCalcul = {
+        fiabilite: { note: 7.5, text: "Bonne" },
+        resultats: [{ usage: "RESIDENTIEL", rang: 1, indiceMutabilite: 75 }],
+      } as any;
+
+      const preparer = (): { donneesEnrichies: any; donneesComplementaires: any } => {
+        const mockSite = new Site();
+        mockSite.identifiantParcelle = "490055000AI0001";
+        vi.spyOn(Site, "fromEnrichissement").mockReturnValue(mockSite);
+        vi.spyOn(mockSite, "champsEssentielsManquants").mockReturnValue([]);
+        calculService.calculer.mockResolvedValue(mockResultatCalcul);
+        evaluationRepository.save.mockResolvedValue("eval-new");
+
+        return {
+          donneesEnrichies: { ...mockEnrichissement, rayonIcpeTest: 100 },
+          donneesComplementaires: mockDonneesComplementaires,
+        };
+      };
+
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      it("calcule sans cache ni persistance en staging", async () => {
+        vi.stubEnv("NODE_ENV", "staging");
+        evaluationRepository.findValidCache.mockResolvedValue({
+          id: "eval-cache",
+          resultats: mockResultatCalcul,
+        });
+
+        const result = await service.calculerMutabilite(preparer());
+
+        expect(evaluationRepository.findValidCache).not.toHaveBeenCalled();
+        expect(calculService.calculer).toHaveBeenCalled();
+        expect(evaluationRepository.save).not.toHaveBeenCalled();
+        expect(attributaireService.rafraichirEnArrierePlan).not.toHaveBeenCalled();
+        expect(result.evaluationId).toBeUndefined();
+        expect(result.resultats).toEqual(mockResultatCalcul.resultats);
+      });
+
+      it("ignore le marqueur en production : parcours normal", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+
+        const result = await service.calculerMutabilite(preparer());
+
+        expect(evaluationRepository.findValidCache).toHaveBeenCalled();
+        expect(evaluationRepository.save).toHaveBeenCalled();
+        expect(result.evaluationId).toBe("eval-new");
+      });
     });
 
     it("devrait propager le visitorId à l'évaluation sauvegardée (calcul complet)", async () => {

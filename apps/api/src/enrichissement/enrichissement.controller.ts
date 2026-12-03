@@ -14,9 +14,14 @@ import { Request } from "express";
 import { ParseOptionalBooleanPipe } from "../shared/pipes";
 import {
   EnrichissementOutputDto,
+  RAYON_ICPE_DEFAUT_METRES,
+  RAYONS_ICPE_TEST_METRES,
+  estRayonIcpeTest,
   isValidParcelId,
   normalizeParcelId,
 } from "@mutafriches/shared-types";
+import { getAppConfig } from "../config";
+import { OptionsEnrichissement } from "./services/shared/enrichissement.types";
 import { EnrichissementService } from "./services/enrichissement.service";
 import { OrigineDetectionService } from "../shared/services/origine-detection.service";
 import { IntegrateurOriginGuard } from "../shared/guards";
@@ -81,6 +86,14 @@ export class EnrichissementController {
     description:
       "Réservé à la pré-chauffe automatique du cache. Enregistre `source_utilisation = PREFETCH` pour exclure ces appels robots des statistiques d'usage.",
   })
+  @ApiQuery({
+    name: "rayonIcpe",
+    required: false,
+    type: Number,
+    enum: [...RAYONS_ICPE_TEST_METRES],
+    description:
+      "Réservé aux essais en préproduction : rayon en mètres de la règle ICPE (risques technologiques et pollution). Ignoré en production. Un résultat obtenu avec un rayon d'essai n'est ni mis en cache ni enregistré.",
+  })
   @ApiResponse({
     status: 201,
     description: "Enrichissement réussi",
@@ -96,9 +109,12 @@ export class EnrichissementController {
     @Req() req?: Request,
     @Query("partenaire") partenaire?: string,
     @Query("prefetch", ParseOptionalBooleanPipe) prefetch?: boolean,
+    @Query("rayonIcpe") rayonIcpeRaw?: string,
   ): Promise<EnrichissementOutputDto> {
     const acceptDegradedCache = acceptDegradedCacheRaw === "true";
     try {
+      const options = this.lireOptionsDeTest(rayonIcpeRaw);
+
       // Normaliser : identifiants[] est prioritaire sur identifiant
       const identifiants: string[] =
         input.identifiants ?? (input.identifiant ? [input.identifiant] : []);
@@ -151,6 +167,7 @@ export class EnrichissementController {
           origine.source,
           origine.integrateur,
           acceptDegradedCache,
+          options,
         );
       }
 
@@ -160,6 +177,7 @@ export class EnrichissementController {
         origine.source,
         origine.integrateur,
         acceptDegradedCache,
+        options,
       );
     } catch (error) {
       this.logger.error(`Erreur enrichissement: ${error}`);
@@ -177,5 +195,26 @@ export class EnrichissementController {
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+
+  // Rayon d'essai de la règle ICPE : ignoré hors staging et développement (ADR-0057)
+  private lireOptionsDeTest(rayonIcpeRaw?: string): OptionsEnrichissement {
+    if (rayonIcpeRaw === undefined || !getAppConfig().runtime.reglagesDeTestAutorises) {
+      return {};
+    }
+
+    const rayon = Number(rayonIcpeRaw);
+    if (!estRayonIcpeTest(rayon)) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          message: `Rayon ICPE invalide : valeurs acceptées ${RAYONS_ICPE_TEST_METRES.join(", ")}`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    // Le rayon en vigueur n'est pas un essai : parcours normal, cache compris
+    return rayon === RAYON_ICPE_DEFAUT_METRES ? {} : { rayonIcpeMetres: rayon };
   }
 }

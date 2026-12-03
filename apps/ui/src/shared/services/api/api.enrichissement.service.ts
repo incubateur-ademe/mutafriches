@@ -16,7 +16,7 @@ class EnrichissementService {
    */
   async enrichirSite(
     identifiants: string[],
-    options?: { acceptDegradedCache?: boolean; partenaire?: string },
+    options?: { acceptDegradedCache?: boolean; partenaire?: string; rayonIcpe?: number },
   ): Promise<EnrichissementOutputDto> {
     if (identifiants.length === 0) {
       throw new ApiError("Au moins un identifiant de parcelle est requis", 400, "Bad Request");
@@ -43,6 +43,10 @@ class EnrichissementService {
     }
     if (options?.partenaire) {
       queryParams.partenaire = options.partenaire;
+    }
+    // Essai hors production : l'API ignore ce paramètre en production (ADR-0057)
+    if (options?.rayonIcpe !== undefined) {
+      queryParams.rayonIcpe = String(options.rayonIcpe);
     }
 
     // Mono-parcelle : format rétro-compatible

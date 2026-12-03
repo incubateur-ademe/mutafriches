@@ -16,6 +16,7 @@ import { Evaluation } from "../entities/evaluation.entity";
 import { EvaluationRepository } from "../repositories/evaluation.repository";
 import { VERSION_COURANTE } from "./algorithme/versions";
 import { AttributaireService } from "../../attributaire/attributaire.service";
+import { getAppConfig } from "../../config";
 
 /**
  * Service orchestrateur principal
@@ -101,9 +102,15 @@ export class OrchestrateurService {
     const siteId = input.donneesEnrichies.identifiantParcelle;
     const nombreParcelles = input.donneesEnrichies.nombreParcelles;
 
+    // Enrichissement obtenu avec un rayon ICPE d'essai (hors production) : ni cache ni
+    // persistance, le résultat ne doit jamais être resservi à un appel normal (ADR-0057)
+    const estEssai =
+      input.donneesEnrichies.rayonIcpeTest !== undefined &&
+      getAppConfig().runtime.reglagesDeTestAutorises;
+
     // Bypass du cache si version non courante (comparaison = transient) ou si le détail est
     // demandé : le cache ne stocke pas detailsCalcul, un hit renverrait un résultat sans détail.
-    const utiliserCache = !options?.versionAlgorithme && !options?.modeDetaille;
+    const utiliserCache = !options?.versionAlgorithme && !options?.modeDetaille && !estEssai;
 
     // 0. VERIFIER LE CACHE
     const cached = utiliserCache
@@ -157,6 +164,13 @@ export class OrchestrateurService {
 
     // Lance le calcul
     const resultats = await this.calculService.calculer(site, options);
+
+    if (estEssai) {
+      this.logger.warn(
+        `Évaluation d'essai (rayon ICPE ${input.donneesEnrichies.rayonIcpeTest} m) pour ${siteId} : non enregistrée`,
+      );
+      return resultats;
+    }
 
     // Origine par défaut si non fournie
     const origine = options?.origine || { source: SourceUtilisation.API_DIRECTE };

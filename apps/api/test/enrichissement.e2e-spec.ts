@@ -94,6 +94,7 @@ describe("Enrichissement E2E", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -109,6 +110,7 @@ describe("Enrichissement E2E", () => {
         SourceUtilisation.API_DIRECTE,
         undefined,
         false,
+        {},
       );
     });
 
@@ -129,6 +131,7 @@ describe("Enrichissement E2E", () => {
         SourceUtilisation.IFRAME_INTEGREE,
         "cartofriches",
         false,
+        {},
       );
     });
 
@@ -148,6 +151,7 @@ describe("Enrichissement E2E", () => {
         SourceUtilisation.SITE_STANDALONE,
         undefined,
         false,
+        {},
       );
     });
 

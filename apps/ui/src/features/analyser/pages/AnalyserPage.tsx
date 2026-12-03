@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Layout } from "../../../shared/components/layout/Layout";
 import { ROUTES } from "../../../shared/config/routes.config";
@@ -6,11 +6,24 @@ import { ParcelleSelectionMap } from "../components/parcelle-map/ParcelleSelecti
 import { MutabilityAccordion } from "../components/MutabilityAccordion";
 import { useFormContext } from "../../../shared/form/useFormContext";
 import { useIsIframeMode } from "../../../shared/iframe/useIframe";
+import { RAYON_ICPE_DEFAUT_METRES, type RayonIcpeTest } from "@mutafriches/shared-types";
+import { RayonIcpePanelGate } from "../../debug/components/RayonIcpePanelGate";
+import {
+  ecrireRayonIcpeTest,
+  estRayonIcpeDEssai,
+  lireRayonIcpeTest,
+} from "../../debug/utils/rayon-icpe-test.store";
 
 export const AnalyserPage: React.FC = () => {
   const navigate = useNavigate();
   const { resetForm, state } = useFormContext();
   const isInIframe = useIsIframeMode();
+  const [rayonIcpe, setRayonIcpe] = useState<RayonIcpeTest>(lireRayonIcpeTest);
+
+  const handleRayonIcpe = (rayon: RayonIcpeTest): void => {
+    ecrireRayonIcpeTest(rayon);
+    setRayonIcpe(rayon);
+  };
 
   const handleAnalyze = (identifiants: string[]) => {
     // Reset le formulaire si on recommence une analyse
@@ -18,7 +31,7 @@ export const AnalyserPage: React.FC = () => {
       resetForm();
     }
 
-    navigate(ROUTES.ENRICHISSEMENT, { state: { identifiants } });
+    navigate(ROUTES.ENRICHISSEMENT, { state: { identifiants, rayonIcpe } });
   };
 
   return (
@@ -77,7 +90,19 @@ export const AnalyserPage: React.FC = () => {
           </>
         )}
 
+        {estRayonIcpeDEssai(rayonIcpe) && (
+          <div className="fr-alert fr-alert--warning fr-alert--sm fr-mb-2w">
+            <p>
+              Essai en cours : rayon ICPE de {rayonIcpe.toLocaleString("fr-FR")} m au lieu de{" "}
+              {RAYON_ICPE_DEFAUT_METRES} m. La prochaine analyse ne sera ni mise en cache ni
+              enregistrée.
+            </p>
+          </div>
+        )}
+
         <ParcelleSelectionMap onAnalyze={handleAnalyze} height="500px" />
+
+        <RayonIcpePanelGate rayon={rayonIcpe} onChange={handleRayonIcpe} />
 
         <MutabilityAccordion />
       </div>

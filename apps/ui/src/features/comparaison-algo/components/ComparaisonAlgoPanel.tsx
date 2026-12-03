@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
   VERSION_ALGO,
@@ -8,6 +8,7 @@ import {
 import { DetailAlgorithmeSection } from "../../debug/components/sections/DetailAlgorithmeSection";
 import { buildDonneesComplementaires } from "../../resultats/utils/mutability.mapper";
 import "../../debug/components/DebugPanel.css";
+import { useTiroir } from "../../debug/hooks/useTiroir";
 import { useAlgorithmeVersions } from "../hooks/useAlgorithmeVersions";
 import { useComparaisonAlgo } from "../hooks/useComparaisonAlgo";
 import { VersionSelector } from "./VersionSelector";
@@ -23,7 +24,7 @@ export const ComparaisonAlgoPanel: React.FC<ComparaisonAlgoPanelProps> = ({
   enrichmentData,
   donneesComplementaires,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, ouvrir: handleOpen, fermer: handleClose } = useTiroir();
   const [selectedVersions, setSelectedVersions] = useState<string[]>([]);
 
   const { versions, isLoading: isLoadingVersions } = useAlgorithmeVersions();
@@ -34,31 +35,6 @@ export const ComparaisonAlgoPanel: React.FC<ComparaisonAlgoPanelProps> = ({
     comparer,
     reinitialiser,
   } = useComparaisonAlgo();
-
-  const handleOpen = useCallback(() => setIsOpen(true), []);
-  const handleClose = useCallback(() => setIsOpen(false), []);
-
-  // Fermeture sur Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") handleClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, handleClose]);
-
-  // Bloquer le scroll du body quand le tiroir est ouvert
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
 
   const handleToggleVersion = useCallback(
     (version: string) => {

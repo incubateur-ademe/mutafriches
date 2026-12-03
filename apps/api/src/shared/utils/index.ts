@@ -7,6 +7,7 @@ export {
   isDeployed,
   isLocal,
   isEnvironnementNonDeclare,
+  isReglagesDeTestAutorises,
 } from "./environment.utils";
 export type { Environment } from "./environment.utils";
 export { APP_VERSION } from "./version.utils";

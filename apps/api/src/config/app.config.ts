@@ -6,6 +6,7 @@ import {
   isDevelopment,
   isLocal,
   isProduction,
+  isReglagesDeTestAutorises,
   isStaging,
   isTest,
 } from "../shared/utils/environment.utils";
@@ -40,6 +41,7 @@ export class AppConfig {
       isTest: isTest(),
       isDeployed: isDeployed(),
       isLocal: isLocal(),
+      reglagesDeTestAutorises: isReglagesDeTestAutorises(),
     };
   }
 

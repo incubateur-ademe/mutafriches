@@ -510,6 +510,8 @@ Toutes les variables sont lues via la classe centralisée **`AppConfig`** (`apps
 | POST /api/conservation/identifiants-visiteurs/purge | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
 | GET /api/attributaire/sites | Aucun (lecture publique) | Ouvert | Ouvert, `ThrottlerGuard` global |
 
+`POST /enrichissement?rayonIcpe=100|500|1000` est un réglage d'essai (ADR-0057) : lu en `staging` et en `development` seulement, ignoré en production et sans `NODE_ENV`. Un essai (100 ou 1 000 m) ne lit aucun cache et n'écrit rien (`enrichissements`, `sites`, `evaluations`, table attributaire) ; la réponse porte `rayonIcpeTest`. À retirer une fois le rayon arbitré (`docs/SUJETS-A-TRAITER.md`).
+
 CORS reflète nos origines, les dashboards ADEME, `ALLOWED_ORIGINS` (`construireOriginesCors`) et les domaines déclarés du registre (`estOrigineCorsDeclaree`), plus toute origine locale en `development`. Les en-têtes de sécurité viennent de `helmet` ; la CSP se limite à `frame-ancestors` (nous-mêmes, `INTEGRATEURS_IFRAME`, `ALLOWED_ORIGINS`) : un domaine déclaré pour l'API ne suffit pas à nous embarquer. Les autres directives restent à écrire.
 
 ### Conservation de l'identifiant visiteur

@@ -43,6 +43,12 @@ export function isEnvironnementNonDeclare(): boolean {
   return !process.env.NODE_ENV;
 }
 
+// Réglages de test (rayon ICPE, ADR-0057) : staging et développement explicites uniquement.
+// Un NODE_ENV absent applique les réglages de production, comme pour les guards (ADR-0051).
+export function isReglagesDeTestAutorises(): boolean {
+  return isStaging() || isDevelopment();
+}
+
 /**
  * Verifie si l'application est en mode test
  */
