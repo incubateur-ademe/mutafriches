@@ -55,8 +55,16 @@ function getApiSummary(key: string, data: Record<string, unknown>): string {
       const dist = data.distancePlusProche as number | undefined;
       const seveso = data.presenceSeveso as boolean | undefined;
       const pn = data.presencePrioriteNationale as boolean | undefined;
-      const parts = [`${n ?? 0} ICPE`];
+      const classees = data.distancesParCategorie as Record<string, number> | undefined;
+      const parts = [`${n ?? 0} fiche(s)`];
       if (dist != null) parts.push(`plus proche : ${Math.round(dist)} m`);
+      if (classees?.enExploitation != null) {
+        parts.push(`en exploitation : ${Math.round(classees.enExploitation)} m`);
+      }
+      if (classees?.fermee != null) parts.push(`fermée : ${Math.round(classees.fermee)} m`);
+      if (classees?.etatNonRenseigne != null) {
+        parts.push(`état non renseigné : ${Math.round(classees.etatNonRenseigne)} m`);
+      }
       if (seveso) parts.push("SEVESO");
       if (pn) parts.push("Priorité nationale");
       return parts.join(" | ");

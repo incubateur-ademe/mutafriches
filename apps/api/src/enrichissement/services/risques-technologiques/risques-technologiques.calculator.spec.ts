@@ -143,13 +143,24 @@ describe("RisquesTechnologiquesCalculator", () => {
     });
   });
 
-  describe("getSeuilDistanceIcpe", () => {
-    it("devrait retourner 500 (constante du seuil)", () => {
-      // Act
-      const seuil = calculator.getSeuilDistanceIcpe();
+  describe("rayon de test", () => {
+    it("applique 500 m par défaut", () => {
+      expect(calculator.evaluer(false, 500)).toBe(true);
+      expect(calculator.evaluer(false, 501)).toBe(false);
+    });
 
-      // Assert
-      expect(seuil).toBe(500);
+    it("resserre la règle à 100 m", () => {
+      expect(calculator.evaluer(false, 100, 100)).toBe(true);
+      expect(calculator.evaluer(false, 300, 100)).toBe(false);
+    });
+
+    it("élargit la règle à 1000 m", () => {
+      expect(calculator.evaluer(false, 800, 1000)).toBe(true);
+      expect(calculator.evaluer(false, 1001, 1000)).toBe(false);
+    });
+
+    it("ne touche pas au SIS, hors rayon ICPE", () => {
+      expect(calculator.evaluer(true, undefined, 100)).toBe(true);
     });
   });
 });

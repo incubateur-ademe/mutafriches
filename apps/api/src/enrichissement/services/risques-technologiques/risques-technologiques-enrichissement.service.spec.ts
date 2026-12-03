@@ -54,7 +54,11 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
 
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 2, distancePlusProche: 300 },
+        data: {
+          nombreIcpe: 2,
+          distancePlusProche: 300,
+          distancesParCategorie: { enExploitation: 300 },
+        },
       });
 
       calculator.evaluer.mockReturnValue(true);
@@ -63,7 +67,7 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
       const result = await service.enrichir(site);
 
       // Assert
-      expect(calculator.evaluer).toHaveBeenCalledWith(true, 300);
+      expect(calculator.evaluer).toHaveBeenCalledWith(true, 300, 500);
       expect(site.presenceRisquesTechnologiques).toBe(true);
       expect(result.success).toBe(true);
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_SIS);
@@ -83,7 +87,11 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
 
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 1, distancePlusProche: 200 },
+        data: {
+          nombreIcpe: 1,
+          distancePlusProche: 200,
+          distancesParCategorie: { enExploitation: 200 },
+        },
       });
 
       calculator.evaluer.mockReturnValue(true);
@@ -92,7 +100,7 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
       const result = await service.enrichir(site);
 
       // Assert
-      expect(calculator.evaluer).toHaveBeenCalledWith(false, 200);
+      expect(calculator.evaluer).toHaveBeenCalledWith(false, 200, 500);
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
       expect(result.sourcesEchouees).toContain(SourceEnrichissement.GEORISQUES_SIS);
       expect(site.presenceRisquesTechnologiques).toBe(true);
@@ -120,7 +128,7 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
       const result = await service.enrichir(site);
 
       // Assert
-      expect(calculator.evaluer).toHaveBeenCalledWith(true, undefined);
+      expect(calculator.evaluer).toHaveBeenCalledWith(true, undefined, 500);
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_SIS);
       expect(result.sourcesEchouees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
       expect(site.presenceRisquesTechnologiques).toBe(true);
@@ -150,7 +158,7 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
       // Assert
       expect(result.success).toBe(false);
       expect(result.sourcesEchouees).toHaveLength(2);
-      expect(calculator.evaluer).toHaveBeenCalledWith(false, undefined);
+      expect(calculator.evaluer).toHaveBeenCalledWith(false, undefined, 500);
       expect(site.presenceRisquesTechnologiques).toBe(false);
     });
 
@@ -214,7 +222,7 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
 
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 0, distancePlusProche: undefined },
+        data: { nombreIcpe: 0, distancePlusProche: undefined, distancesParCategorie: {} },
       });
 
       calculator.evaluer.mockReturnValue(false);
@@ -223,8 +231,104 @@ describe("RisquesTechnologiquesEnrichissementService", () => {
       const result = await service.enrichir(site);
 
       // Assert
-      expect(calculator.evaluer).toHaveBeenCalledWith(false, undefined);
+      expect(calculator.evaluer).toHaveBeenCalledWith(false, undefined, 500);
       expect(site.presenceRisquesTechnologiques).toBe(false);
+    });
+  });
+
+  describe("règle ICPE par régime et état d'activité", () => {
+    let serviceReel: RisquesTechnologiquesEnrichissementService;
+
+    const siteDeTest = (): Site => {
+      const site = new Site();
+      site.identifiantParcelle = "36141000AP0267";
+      site.coordonnees = { latitude: 46.59, longitude: 1.8 };
+      return site;
+    };
+
+    const icpe = (distancePlusProche: number, distancesParCategorie: Record<string, number>) => {
+      icpeService.getIcpeByLatLon.mockResolvedValue({
+        success: true,
+        data: { nombreIcpe: 1, distancePlusProche, distancesParCategorie },
+      });
+    };
+
+    beforeEach(() => {
+      serviceReel = new RisquesTechnologiquesEnrichissementService(
+        sisService as unknown as SisService,
+        icpeService as unknown as IcpeService,
+        new RisquesTechnologiquesCalculator(),
+      );
+      sisService.getSisByLatLon.mockResolvedValue({ success: true, data: { presenceSis: false } });
+    });
+
+    it("ignore une fiche non classée, même toute proche", async () => {
+      const site = siteDeTest();
+      icpe(20, {});
+
+      const result = await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(false);
+      expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
+    });
+
+    it("ignore une installation classée fermée", async () => {
+      const site = siteDeTest();
+      icpe(53, { fermee: 53 });
+
+      await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(false);
+    });
+
+    it("ignore une installation classée dont l'état n'est pas renseigné", async () => {
+      const site = siteDeTest();
+      icpe(120, { etatNonRenseigne: 120 });
+
+      await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(false);
+    });
+
+    it("retient une installation classée en exploitation à moins de 500 m", async () => {
+      const site = siteDeTest();
+      icpe(20, { fermee: 20, enExploitation: 480 });
+
+      await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(true);
+    });
+
+    it("ignore une installation en exploitation au-delà de 500 m", async () => {
+      const site = siteDeTest();
+      icpe(620, { enExploitation: 620 });
+
+      await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(false);
+    });
+
+    it("garde le SIS comme déclencheur quand l'API ICPE échoue", async () => {
+      const site = siteDeTest();
+      sisService.getSisByLatLon.mockResolvedValue({ success: true, data: { presenceSis: true } });
+      icpeService.getIcpeByLatLon.mockResolvedValue({ success: false, error: "timeout" });
+
+      const result = await serviceReel.enrichir(site);
+
+      expect(site.presenceRisquesTechnologiques).toBe(true);
+      expect(result.sourcesEchouees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
+    });
+
+    it("applique le rayon de test transmis", async () => {
+      icpe(300, { enExploitation: 300 });
+      const siteRayonCourt = siteDeTest();
+      await serviceReel.enrichir(siteRayonCourt, { rayonIcpeMetres: 100 });
+      expect(siteRayonCourt.presenceRisquesTechnologiques).toBe(false);
+
+      icpe(800, { enExploitation: 800 });
+      const siteRayonLong = siteDeTest();
+      await serviceReel.enrichir(siteRayonLong, { rayonIcpeMetres: 1000 });
+      expect(siteRayonLong.presenceRisquesTechnologiques).toBe(true);
     });
   });
 });

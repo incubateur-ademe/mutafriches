@@ -22,7 +22,7 @@ export const DEFINITIONS_CRITERES: Record<string, string> = {
   risqueInondation:
     "Exposition du site au risque d'inondation : territoire à risque important, atlas des zones inondables, programme d'actions de prévention ou plan de prévention des risques.",
   presenceRisquesTechnologiques:
-    "Présence d'une installation classée (ICPE) à moins de 500 m du site, ou d'un secteur d'information sur les sols.",
+    "Présence, à moins de 500 m du site, d'une installation classée (ICPE) soumise à autorisation ou à enregistrement et en exploitation, ou d'un secteur d'information sur les sols à moins de 1 km.",
   zonageReglementaire:
     "Zone du document d'urbanisme (PLU ou carte communale) dans laquelle se trouve le site.",
   zonageEnvironnemental:
@@ -46,7 +46,7 @@ export const DEFINITIONS_CRITERES: Record<string, string> = {
   etatBatiInfrastructure:
     "État général des bâtiments et des infrastructures du site, renseigné par l'utilisateur.",
   presencePollution:
-    "Connaissance d'une pollution des sols ou du bâti et de sa nature, renseignée par l'utilisateur ; « Oui » est proposé d'office quand un site pollué (ADEME), un secteur d'information sur les sols, une installation classée ou un ancien site industriel (CASIAS) est référencé à proximité.",
+    "Connaissance d'une pollution des sols ou du bâti et de sa nature, renseignée par l'utilisateur ; « Oui » est proposé d'office quand un site pollué (ADEME), un secteur d'information sur les sols, une installation classée soumise à autorisation ou à enregistrement (en exploitation ou fermée) ou un ancien site industriel (CASIAS) est référencé à proximité.",
   valeurArchitecturaleHistorique:
     "Intérêt patrimonial des constructions du site, renseigné par l'utilisateur.",
   qualitePaysage: "Qualité du paysage environnant le site, renseignée par l'utilisateur.",

@@ -1,63 +1,37 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { RAYON_ICPE_DEFAUT_METRES } from "@mutafriches/shared-types";
 
-/**
- * Calculator du sous-domaine Risques Technologiques
- *
- * Contient toute la logique métier pure pour évaluer les risques technologiques
- * basés sur la présence de SIS et la proximité d'ICPE.
- *
- * Toutes les méthodes sont pures (sans effets de bord) pour faciliter les tests
- */
+// Règle des risques technologiques : logique pure, sans effet de bord (ADR-0057)
 @Injectable()
 export class RisquesTechnologiquesCalculator {
   private readonly logger = new Logger(RisquesTechnologiquesCalculator.name);
 
   /**
-   * Seuil de distance pour considérer un risque ICPE (en mètres)
-   */
-  private readonly SEUIL_DISTANCE_ICPE = 500;
-
-  /**
-   * Évalue la présence de risques technologiques
+   * Risque si un secteur d'information sur les sols est présent, ou si une installation
+   * classée (autorisation ou enregistrement) en exploitation se trouve dans le rayon.
    *
-   * Règles métier :
-   * - Si présence SIS → OUI (risque avéré)
-   * - Si ICPE à moins de 500m → OUI (risque de proximité)
-   * - Sinon → NON
-   *
-   * @param presenceSis - Présence d'un site SIS
-   * @param distanceIcpePlusProche - Distance en mètres de l'ICPE la plus proche (undefined si aucune)
-   * @returns true si risque technologique présent, false sinon
+   * @param distanceIcpeEnExploitation - mètres, undefined si aucune dans le rayon de recherche
    */
-  evaluer(presenceSis: boolean, distanceIcpePlusProche?: number): boolean {
-    // Risque si présence SIS
+  evaluer(
+    presenceSis: boolean,
+    distanceIcpeEnExploitation?: number,
+    rayonIcpeMetres: number = RAYON_ICPE_DEFAUT_METRES,
+  ): boolean {
     if (presenceSis) {
-      this.logger.debug("Risque technologique: OUI (presence SIS)");
+      this.logger.debug("Risque technologique : oui (présence SIS)");
       return true;
     }
 
-    // Risque si ICPE à moins de 500m
-    if (
-      distanceIcpePlusProche !== undefined &&
-      distanceIcpePlusProche <= this.SEUIL_DISTANCE_ICPE
-    ) {
+    if (distanceIcpeEnExploitation !== undefined && distanceIcpeEnExploitation <= rayonIcpeMetres) {
       this.logger.debug(
-        `Risque technologique: OUI (ICPE a ${Math.round(distanceIcpePlusProche)}m)`,
+        `Risque technologique : oui (ICPE en exploitation à ${Math.round(distanceIcpeEnExploitation)} m)`,
       );
       return true;
     }
 
-    // Pas de risque
     this.logger.debug(
-      `Risque technologique: NON (pas de SIS, ICPE a ${distanceIcpePlusProche !== undefined ? `${Math.round(distanceIcpePlusProche)}m` : "N/A"})`,
+      `Risque technologique : non (pas de SIS, aucune ICPE en exploitation à moins de ${rayonIcpeMetres} m)`,
     );
     return false;
-  }
-
-  /**
-   * Retourne le seuil de distance ICPE utilisé
-   */
-  getSeuilDistanceIcpe(): number {
-    return this.SEUIL_DISTANCE_ICPE;
   }
 }

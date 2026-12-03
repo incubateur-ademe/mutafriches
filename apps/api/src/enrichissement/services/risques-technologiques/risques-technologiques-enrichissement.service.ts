@@ -1,10 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { SourceEnrichissement } from "@mutafriches/shared-types";
+import { RAYON_ICPE_DEFAUT_METRES, SourceEnrichissement } from "@mutafriches/shared-types";
 import { Site } from "../../../evaluation/entities/site.entity";
 import { SisService } from "../../adapters/georisques/sis/sis.service";
 import { IcpeService } from "../../adapters/georisques/icpe/icpe.service";
 import { GEORISQUES_RAYONS_DEFAUT } from "../../adapters/georisques/georisques.constants";
-import { EnrichmentResult } from "../shared/enrichissement.types";
+import { EnrichmentResult, OptionsEnrichissement } from "../shared/enrichissement.types";
 import { RisquesTechnologiquesCalculator } from "./risques-technologiques.calculator";
 
 /**
@@ -33,7 +33,8 @@ export class RisquesTechnologiquesEnrichissementService {
    * @param site - Site à enrichir (doit avoir des coordonnées)
    * @returns Résultat de l'enrichissement (sources utilisées/échouées)
    */
-  async enrichir(site: Site): Promise<EnrichmentResult> {
+  async enrichir(site: Site, options: OptionsEnrichissement = {}): Promise<EnrichmentResult> {
+    const rayonIcpeMetres = options.rayonIcpeMetres ?? RAYON_ICPE_DEFAUT_METRES;
     const sourcesUtilisees: string[] = [];
     const sourcesEchouees: string[] = [];
 
@@ -63,7 +64,7 @@ export class RisquesTechnologiquesEnrichissementService {
 
     // Traiter les résultats
     let presenceSis = false;
-    let distanceIcpePlusProche: number | undefined;
+    let distanceIcpeEnExploitation: number | undefined;
     // 1. Traiter SIS
     if (sisResult.status === "fulfilled" && sisResult.value) {
       presenceSis = sisResult.value.presenceSis;
@@ -78,11 +79,11 @@ export class RisquesTechnologiquesEnrichissementService {
 
     // 2. Traiter ICPE
     if (icpeResult.status === "fulfilled" && icpeResult.value) {
-      distanceIcpePlusProche = icpeResult.value.distancePlusProche;
+      distanceIcpeEnExploitation = icpeResult.value.distanceEnExploitation;
       sourcesUtilisees.push(SourceEnrichissement.GEORISQUES_ICPE);
       this.logger.debug(
-        `ICPE recuperees: ${icpeResult.value.nombreIcpe} installations, ` +
-          `plus proche: ${distanceIcpePlusProche !== undefined ? `${Math.round(distanceIcpePlusProche)}m` : "N/A"}`,
+        `ICPE récupérées : ${icpeResult.value.nombreIcpe} fiches, ` +
+          `en exploitation la plus proche : ${this.formaterDistance(distanceIcpeEnExploitation)}`,
       );
     } else {
       sourcesEchouees.push(SourceEnrichissement.GEORISQUES_ICPE);
@@ -92,12 +93,17 @@ export class RisquesTechnologiquesEnrichissementService {
     }
 
     // 3. Évaluer les risques avec le calculator
-    const risqueFinal = this.calculator.evaluer(presenceSis, distanceIcpePlusProche);
+    const risqueFinal = this.calculator.evaluer(
+      presenceSis,
+      distanceIcpeEnExploitation,
+      rayonIcpeMetres,
+    );
     site.presenceRisquesTechnologiques = risqueFinal;
 
     this.logger.log(
-      `Risques technologiques calcules pour ${site.identifiantParcelle}: ` +
-        `SIS=${presenceSis}, ICPE=${distanceIcpePlusProche !== undefined ? `${Math.round(distanceIcpePlusProche)}m` : "N/A"} → Final=${risqueFinal}`,
+      `Risques technologiques calculés pour ${site.identifiantParcelle} : ` +
+        `SIS=${presenceSis}, ICPE en exploitation=${this.formaterDistance(distanceIcpeEnExploitation)}, ` +
+        `rayon=${rayonIcpeMetres} m → ${risqueFinal}`,
     );
 
     return {
@@ -134,12 +140,14 @@ export class RisquesTechnologiquesEnrichissementService {
     }
   }
 
-  /**
-   * Récupère les données ICPE
-   */
+  private formaterDistance(distance?: number): string {
+    return distance !== undefined ? `${Math.round(distance)} m` : "aucune";
+  }
+
+  // Seule une installation classée en exploitation porte un risque (ADR-0057)
   private async getIcpe(coordonnees: { latitude: number; longitude: number }): Promise<{
     nombreIcpe: number;
-    distancePlusProche?: number;
+    distanceEnExploitation?: number;
   } | null> {
     try {
       const result = await this.icpeService.getIcpeByLatLon({
@@ -154,7 +162,7 @@ export class RisquesTechnologiquesEnrichissementService {
 
       return {
         nombreIcpe: result.data.nombreIcpe,
-        distancePlusProche: result.data.distancePlusProche,
+        distanceEnExploitation: result.data.distancesParCategorie?.enExploitation,
       };
     } catch (error) {
       this.logger.error("Erreur lors de la recuperation ICPE:", error);

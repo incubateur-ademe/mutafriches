@@ -1,15 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { SourceEnrichissement } from "@mutafriches/shared-types";
+import { RAYON_ICPE_DEFAUT_METRES, SourceEnrichissement } from "@mutafriches/shared-types";
 import { Site } from "../../../evaluation/entities/site.entity";
 import { AdemeSitesPolluesRepository } from "../../repositories/ademe-sites-pollues.repository";
 import { SisService } from "../../adapters/georisques/sis/sis.service";
 import { CasiasService } from "../../adapters/georisques/casias/casias.service";
 import { IcpeService } from "../../adapters/georisques/icpe/icpe.service";
 import { GEORISQUES_RAYONS_DEFAUT } from "../../adapters/georisques/georisques.constants";
-import { EnrichmentResult } from "../shared/enrichissement.types";
-
-/** Seuil de distance ICPE en mètres pour considérer le site comme pollué */
-const ICPE_DISTANCE_SEUIL_METRES = 500;
+import { DistancesIcpeParCategorie } from "../../adapters/georisques/icpe/icpe.types";
+import { EnrichmentResult, OptionsEnrichissement } from "../shared/enrichissement.types";
 
 /**
  * Service de détection de pollution combinant 4 sources :
@@ -21,7 +19,8 @@ const ICPE_DISTANCE_SEUIL_METRES = 500;
  * Le site est considéré comme pollué si AU MOINS UNE des conditions est vraie :
  * - Parcelle à moins de 500m d'un site ADEME
  * - Parcelle dans un secteur SIS
- * - Parcelle à moins de 500m d'une ICPE
+ * - Parcelle à moins de 500m d'une ICPE soumise à autorisation ou enregistrement, en
+ *   exploitation, fermée ou d'état non renseigné (ADR-0057)
  * - Parcelle à moins de 100m d'un site CASIAS (ADR-0056)
  *
  * Pattern uniforme : enrichir(site) mute site.siteReferencePollue et retourne EnrichmentResult
@@ -45,7 +44,8 @@ export class PollutionDetectionService {
    * @param site - Site à enrichir (doit avoir des coordonnées)
    * @returns Résultat de l'enrichissement (sources utilisées/échouées)
    */
-  async enrichir(site: Site): Promise<EnrichmentResult> {
+  async enrichir(site: Site, options: OptionsEnrichissement = {}): Promise<EnrichmentResult> {
+    const rayonIcpeMetres = options.rayonIcpeMetres ?? RAYON_ICPE_DEFAUT_METRES;
     const sourcesUtilisees: string[] = [];
     const sourcesEchouees: string[] = [];
 
@@ -75,7 +75,7 @@ export class PollutionDetectionService {
     const [ademeResult, sisResult, icpeResult, casiasResult] = await Promise.allSettled([
       this.checkAdeme(latitude, longitude, codeInsee),
       this.checkSis(latitude, longitude),
-      this.checkIcpe(latitude, longitude),
+      this.checkIcpe(latitude, longitude, rayonIcpeMetres),
       this.checkCasias(latitude, longitude),
     ]);
 
@@ -194,13 +194,12 @@ export class PollutionDetectionService {
     }
   }
 
-  /**
-   * Vérifie la pollution via ICPE (GéoRisques API)
-   * Pollué si une ICPE est à moins de 500m
-   */
+  // Une installation classée a pu polluer qu'elle tourne encore ou non : la fermeture ne
+  // l'écarte pas, à l'inverse de la règle des risques technologiques (ADR-0057)
   private async checkIcpe(
     latitude: number,
     longitude: number,
+    rayonIcpeMetres: number,
   ): Promise<{ pollue: boolean; distancePlusProche?: number } | null> {
     try {
       const result = await this.icpeService.getIcpeByLatLon({
@@ -213,9 +212,8 @@ export class PollutionDetectionService {
         return null;
       }
 
-      const distancePlusProche = result.data.distancePlusProche;
-      const pollue =
-        distancePlusProche !== undefined && distancePlusProche <= ICPE_DISTANCE_SEUIL_METRES;
+      const distancePlusProche = this.distanceIcpeClassee(result.data.distancesParCategorie);
+      const pollue = distancePlusProche !== undefined && distancePlusProche <= rayonIcpeMetres;
 
       return {
         pollue,
@@ -225,6 +223,13 @@ export class PollutionDetectionService {
       this.logger.error("Erreur lors de la vérification ICPE:", error);
       return null;
     }
+  }
+
+  private distanceIcpeClassee(distances: DistancesIcpeParCategorie = {}): number | undefined {
+    const connues = [distances.enExploitation, distances.fermee, distances.etatNonRenseigne].filter(
+      (distance): distance is number => distance !== undefined,
+    );
+    return connues.length > 0 ? Math.min(...connues) : undefined;
   }
 
   // Signalé si un site CASIAS est recensé dans le rayon seuil (ADR-0056)
