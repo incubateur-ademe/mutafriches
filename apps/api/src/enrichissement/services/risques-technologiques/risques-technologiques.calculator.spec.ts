@@ -41,10 +41,10 @@ describe("RisquesTechnologiquesCalculator", () => {
     });
 
     describe("Proximité ICPE", () => {
-      it("devrait retourner true si ICPE a moins de 500m (seuil)", () => {
+      it("devrait retourner true si ICPE a moins de 250m (seuil)", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 499; // < 500m
+        const distanceIcpe = 249; // < 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -53,10 +53,10 @@ describe("RisquesTechnologiquesCalculator", () => {
         expect(result).toBe(true);
       });
 
-      it("devrait retourner true si ICPE exactement a 500m (limite incluse)", () => {
+      it("devrait retourner true si ICPE exactement a 250m (limite incluse)", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 500; // = 500m
+        const distanceIcpe = 250; // = 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -65,10 +65,10 @@ describe("RisquesTechnologiquesCalculator", () => {
         expect(result).toBe(true);
       });
 
-      it("devrait retourner false si ICPE a plus de 500m", () => {
+      it("devrait retourner false si ICPE a plus de 250m", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 501; // > 500m
+        const distanceIcpe = 251; // > 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -140,27 +140,6 @@ describe("RisquesTechnologiquesCalculator", () => {
         // Assert
         expect(result).toBe(true);
       });
-    });
-  });
-
-  describe("rayon de test", () => {
-    it("applique 500 m par défaut", () => {
-      expect(calculator.evaluer(false, 500)).toBe(true);
-      expect(calculator.evaluer(false, 501)).toBe(false);
-    });
-
-    it("resserre la règle à 100 m", () => {
-      expect(calculator.evaluer(false, 100, 100)).toBe(true);
-      expect(calculator.evaluer(false, 300, 100)).toBe(false);
-    });
-
-    it("élargit la règle à 1000 m", () => {
-      expect(calculator.evaluer(false, 800, 1000)).toBe(true);
-      expect(calculator.evaluer(false, 1001, 1000)).toBe(false);
-    });
-
-    it("ne touche pas au SIS, hors rayon ICPE", () => {
-      expect(calculator.evaluer(true, undefined, 100)).toBe(true);
     });
   });
 });

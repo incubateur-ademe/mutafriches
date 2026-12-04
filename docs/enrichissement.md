@@ -493,7 +493,7 @@ seuil bas ».
 ```typescript
 GEORISQUES_RAYONS_DEFAUT.ICPE = 1000   // Rayon de recherche : 1 km
 GEORISQUES_TAILLE_PAGE_ICPE = 1000     // Toutes les fiches en une page
-RAYON_ICPE_DEFAUT_METRES = 500         // Rayon de la règle (shared-types)
+RAYON_ICPE_RISQUE_METRES = 250         // Rayon de la règle du risque (shared-types)
 ```
 
 #### 6.3 Évaluation risque final
@@ -502,7 +502,7 @@ RAYON_ICPE_DEFAUT_METRES = 500         // Rayon de la règle (shared-types)
 ```
 presenceRisquesTechnologiques = true SI :
   - presenceSis = true (rayon de 1 km) OU
-  - distancesParCategorie.enExploitation <= 500 m
+  - distancesParCategorie.enExploitation <= 250 m
 
 Sinon : false
 ```
@@ -514,7 +514,7 @@ pré-sélection pollution (domaine suivant).
 
 ```typescript
 {
-  presenceRisquesTechnologiques: boolean  // SIS à moins de 1 km OU ICPE classée en exploitation à 500 m au plus
+  presenceRisquesTechnologiques: boolean  // SIS à moins de 1 km OU ICPE classée en exploitation à 250 m au plus
 }
 ```
 
@@ -546,7 +546,7 @@ siteReferencePollue = true SI AU MOINS UNE condition vraie :
 1. ADEME : Parcelle dans rayon de recherche d'un site ADEME pollué
 2. SIS : Présence SIS (rayon 1 km)
 3. ICPE : installation soumise à autorisation ou enregistrement, en exploitation, fermée
-   ou d'état non renseigné, à moins de 500m (ADR-0059)
+   ou d'état non renseigné, à 100 m au plus (ADR-0059)
 4. CASIAS : au moins un site recensé à moins de 100m du centroïde
 
 Opérateur logique : OU (inclusif)
@@ -554,14 +554,14 @@ Opérateur logique : OU (inclusif)
 
 **Constantes** :
 ```typescript
-RAYON_ICPE_DEFAUT_METRES = 500        // Rayon de la règle ICPE, partagé avec les risques technologiques
+RAYON_ICPE_POLLUTION_METRES = 100     // Rayon de la règle ICPE pour la pollution (250 m pour le risque technologique)
 GEORISQUES_RAYONS_DEFAUT.CASIAS = 100 // Seuil pollution CASIAS (ADR-0056)
 ```
 
 **Détail par source** :
 - `pollutionAdeme` : boolean
 - `pollutionSis` : boolean
-- `pollutionIcpe` : boolean (installation classée à 500 m au plus, cf. tableau du domaine
+- `pollutionIcpe` : boolean (installation classée à 100 m au plus, cf. tableau du domaine
   Risques technologiques ; une installation fermée compte, elle a pu polluer)
 - `pollutionCasias` : boolean (si au moins un site dans le rayon)
 
@@ -948,7 +948,8 @@ RAYON_RECHERCHE_COMMERCES_M = 500  // 500m (distance de marche)
 
 ### Pollution
 ```typescript
-RAYON_ICPE_DEFAUT_METRES = 500  // Rayon de la règle ICPE (risque et pollution, ADR-0059)
+RAYON_ICPE_RISQUE_METRES = 250     // Rayon ICPE du risque technologique (ADR-0059)
+RAYON_ICPE_POLLUTION_METRES = 100  // Rayon ICPE de la pré-sélection pollution (ADR-0059)
 // Seuil pollution CASIAS : GEORISQUES_RAYONS_DEFAUT.CASIAS (100 m, ADR-0056)
 ```
 

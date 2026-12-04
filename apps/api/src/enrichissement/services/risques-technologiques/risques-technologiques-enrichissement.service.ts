@@ -1,10 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { RAYON_ICPE_DEFAUT_METRES, SourceEnrichissement } from "@mutafriches/shared-types";
+import { RAYON_ICPE_RISQUE_METRES, SourceEnrichissement } from "@mutafriches/shared-types";
 import { Site } from "../../../evaluation/entities/site.entity";
 import { SisService } from "../../adapters/georisques/sis/sis.service";
 import { IcpeService } from "../../adapters/georisques/icpe/icpe.service";
 import { GEORISQUES_RAYONS_DEFAUT } from "../../adapters/georisques/georisques.constants";
-import { EnrichmentResult, OptionsEnrichissement } from "../shared/enrichissement.types";
+import { EnrichmentResult } from "../shared/enrichissement.types";
 import { RisquesTechnologiquesCalculator } from "./risques-technologiques.calculator";
 
 /**
@@ -33,8 +33,7 @@ export class RisquesTechnologiquesEnrichissementService {
    * @param site - Site à enrichir (doit avoir des coordonnées)
    * @returns Résultat de l'enrichissement (sources utilisées/échouées)
    */
-  async enrichir(site: Site, options: OptionsEnrichissement = {}): Promise<EnrichmentResult> {
-    const rayonIcpeMetres = options.rayonIcpeMetres ?? RAYON_ICPE_DEFAUT_METRES;
+  async enrichir(site: Site): Promise<EnrichmentResult> {
     const sourcesUtilisees: string[] = [];
     const sourcesEchouees: string[] = [];
 
@@ -93,17 +92,13 @@ export class RisquesTechnologiquesEnrichissementService {
     }
 
     // 3. Évaluer les risques avec le calculator
-    const risqueFinal = this.calculator.evaluer(
-      presenceSis,
-      distanceIcpeEnExploitation,
-      rayonIcpeMetres,
-    );
+    const risqueFinal = this.calculator.evaluer(presenceSis, distanceIcpeEnExploitation);
     site.presenceRisquesTechnologiques = risqueFinal;
 
     this.logger.log(
       `Risques technologiques calculés pour ${site.identifiantParcelle} : ` +
         `SIS=${presenceSis}, ICPE en exploitation=${this.formaterDistance(distanceIcpeEnExploitation)}, ` +
-        `rayon=${rayonIcpeMetres} m → ${risqueFinal}`,
+        `rayon=${RAYON_ICPE_RISQUE_METRES} m → ${risqueFinal}`,
     );
 
     return {

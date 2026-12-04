@@ -22,7 +22,7 @@ export const DEFINITIONS_CRITERES: Record<string, string> = {
   risqueInondation:
     "Exposition du site au risque d'inondation : territoire à risque important, atlas des zones inondables, programme d'actions de prévention ou plan de prévention des risques.",
   presenceRisquesTechnologiques:
-    "Présence, à moins de 500 m du site, d'une installation classée (ICPE) soumise à autorisation ou à enregistrement et en exploitation, ou d'un secteur d'information sur les sols à moins de 1 km.",
+    "Présence, à 250 m au plus du site, d'une installation classée (ICPE) soumise à autorisation ou à enregistrement et en exploitation, ou d'un secteur d'information sur les sols à moins de 1 km.",
   zonageReglementaire:
     "Zone du document d'urbanisme (PLU ou carte communale) dans laquelle se trouve le site.",
   zonageEnvironnemental:

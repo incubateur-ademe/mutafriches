@@ -12,12 +12,6 @@ export interface EnrichmentResult {
   champsManquants?: string[];
 }
 
-// Réglages de test, acceptés hors production uniquement (ADR-0059)
-export interface OptionsEnrichissement {
-  /** Rayon de la règle ICPE en mètres ; absent = RAYON_ICPE_DEFAUT_METRES */
-  rayonIcpeMetres?: number;
-}
-
 /**
  * Contexte d'enrichissement partagé
  */

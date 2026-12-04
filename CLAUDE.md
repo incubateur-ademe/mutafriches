@@ -440,7 +440,7 @@ Le test dédié (`versions.spec.ts`) garantit l'ordre chronologique ascendant st
 - **IGN Cadastre** (`cadastre.data.gouv.fr`) : données parcellaires, géométrie, surface
 - **BDNB** (`api.bdnb.io`) : surface bâtie, **10 000 appels/mois par IP** et 120/min ; cache 30 jours par parcelle `cache_bdnb_parcelles` + appels groupés (ADR-0052)
 - **Enedis** (`data.enedis.fr`) : distance raccordement électrique
-- **GéoRisques** (`georisques.gouv.fr`) : 13 APIs risques (RGA, SIS, ICPE, cavités, inondation, CATNAT, etc.), plus CASIAS (anciens sites industriels) pour la seule détection de pollution, rayon de 100 m (ADR-0056). Les fiches ICPE ne comptent que sous régime d'autorisation ou d'enregistrement, à 500 m au plus : en exploitation pour le risque technologique, fermées comprises pour la pollution (ADR-0059)
+- **GéoRisques** (`georisques.gouv.fr`) : 13 APIs risques (RGA, SIS, ICPE, cavités, inondation, CATNAT, etc.), plus CASIAS (anciens sites industriels) pour la seule détection de pollution, rayon de 100 m (ADR-0056). Les fiches ICPE ne comptent que sous régime d'autorisation ou d'enregistrement : en exploitation à 250 m au plus pour le risque technologique, fermées comprises à 100 m au plus pour la pollution (ADR-0059)
 - **API Carto Nature** (`apicarto.ign.fr`) : zonages environnementaux (Natura 2000, ZNIEFF, Parcs)
 - **API Carto GPU** (`apicarto.ign.fr`) : zonages patrimoniaux et réglementaires (PLU, Monuments)
 - **IGN WFS** (`data.geopf.fr`) : tronçons autoroutiers et bretelles BD TOPO, d'où sont déduites les entrées d'autoroute

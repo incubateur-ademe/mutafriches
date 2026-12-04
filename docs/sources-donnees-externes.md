@@ -273,7 +273,7 @@ L'aléa argiles est ramené à trois niveaux (aucun, faible/moyen, fort). La pr�
 
 **Traitement dans l'algorithme**
 
-Seules comptent les ICPE soumises à autorisation ou à enregistrement : les fiches « Autres régimes » et « Non ICPE » sont écartées. Une telle installation en exploitation à moins de 500 m, ou un secteur SIS à moins de 1 km, produit le booléen « risques technologiques » (favorable à l'industrie, défavorable au résidentiel). Un site pollué ADEME à moins de 500 m, une ICPE soumise à autorisation ou à enregistrement, en exploitation ou fermée, à moins de 500 m, un SIS à moins de 1 km, ou un ancien site industriel CASIAS à moins de 100 m, signale par ailleurs le site comme potentiellement pollué : « Oui » est alors proposé d'office à la question sur la pollution, que l'utilisateur confirme ou corrige. CASIAS recense des activités passées, sans pollution avérée : son rayon est volontairement court.
+Seules comptent les ICPE soumises à autorisation ou à enregistrement : les fiches « Autres régimes » et « Non ICPE » sont écartées. Une telle installation en exploitation à 250 m au plus, ou un secteur SIS à moins de 1 km, produit le booléen « risques technologiques » (favorable à l'industrie, défavorable au résidentiel). Un site pollué ADEME à moins de 500 m, une ICPE soumise à autorisation ou à enregistrement, en exploitation ou fermée, à 100 m au plus, un SIS à moins de 1 km, ou un ancien site industriel CASIAS à moins de 100 m, signale par ailleurs le site comme potentiellement pollué : « Oui » est alors proposé d'office à la question sur la pollution, que l'utilisateur confirme ou corrige. CASIAS recense des activités passées, sans pollution avérée : son rayon est volontairement court.
 
 **Critères d'évaluation alimentés**
 

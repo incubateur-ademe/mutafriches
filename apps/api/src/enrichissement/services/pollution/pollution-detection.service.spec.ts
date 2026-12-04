@@ -105,7 +105,7 @@ describe("PollutionDetectionService", () => {
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_SIS);
     });
 
-    it("devrait détecter pollution si ICPE à moins de 500m", async () => {
+    it("devrait détecter pollution si ICPE à moins de 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -117,8 +117,8 @@ describe("PollutionDetectionService", () => {
         success: true,
         data: {
           nombreIcpe: 1,
-          distancePlusProche: 300,
-          distancesParCategorie: { enExploitation: 300 },
+          distancePlusProche: 60,
+          distancesParCategorie: { enExploitation: 60 },
         },
       });
 
@@ -130,7 +130,7 @@ describe("PollutionDetectionService", () => {
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
     });
 
-    it("ne devrait PAS détecter pollution si ICPE à plus de 500m", async () => {
+    it("ne devrait PAS détecter pollution si ICPE à plus de 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -142,8 +142,8 @@ describe("PollutionDetectionService", () => {
         success: true,
         data: {
           nombreIcpe: 1,
-          distancePlusProche: 600,
-          distancesParCategorie: { enExploitation: 600 },
+          distancePlusProche: 101,
+          distancesParCategorie: { enExploitation: 101 },
         },
       });
 
@@ -154,7 +154,7 @@ describe("PollutionDetectionService", () => {
       expect(site.siteReferencePollue).toBe(false);
     });
 
-    it("devrait détecter pollution si ICPE exactement à 500m", async () => {
+    it("devrait détecter pollution si ICPE exactement à 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -166,8 +166,8 @@ describe("PollutionDetectionService", () => {
         success: true,
         data: {
           nombreIcpe: 1,
-          distancePlusProche: 500,
-          distancesParCategorie: { enExploitation: 500 },
+          distancePlusProche: 100,
+          distancesParCategorie: { enExploitation: 100 },
         },
       });
 
@@ -221,7 +221,7 @@ describe("PollutionDetectionService", () => {
       it("retient une installation classée dont l'état n'est pas renseigné", async () => {
         const site = createTestSite();
         sansAutreSource();
-        icpe(120, { etatNonRenseigne: 120 });
+        icpe(80, { etatNonRenseigne: 80 });
 
         await service.enrichir(site);
 
@@ -231,25 +231,21 @@ describe("PollutionDetectionService", () => {
       it("retient la plus proche des catégories quand l'une dépasse le rayon", async () => {
         const site = createTestSite();
         sansAutreSource();
-        icpe(40, { enExploitation: 900, fermee: 450 });
+        icpe(40, { enExploitation: 900, fermee: 90 });
 
         await service.enrichir(site);
 
         expect(site.siteReferencePollue).toBe(true);
       });
 
-      it("applique le rayon de test transmis", async () => {
+      it("ignore une installation dans le rayon du risque mais au-delà de 100 m", async () => {
+        const site = createTestSite();
         sansAutreSource();
-        icpe(300, { fermee: 300 });
+        icpe(180, { enExploitation: 180 });
 
-        const siteRayonCourt = createTestSite();
-        await service.enrichir(siteRayonCourt, { rayonIcpeMetres: 100 });
-        expect(siteRayonCourt.siteReferencePollue).toBe(false);
+        await service.enrichir(site);
 
-        icpe(800, { fermee: 800 });
-        const siteRayonLong = createTestSite();
-        await service.enrichir(siteRayonLong, { rayonIcpeMetres: 1000 });
-        expect(siteRayonLong.siteReferencePollue).toBe(true);
+        expect(site.siteReferencePollue).toBe(false);
       });
     });
 
@@ -265,8 +261,8 @@ describe("PollutionDetectionService", () => {
         success: true,
         data: {
           nombreIcpe: 1,
-          distancePlusProche: 200,
-          distancesParCategorie: { enExploitation: 200 },
+          distancePlusProche: 80,
+          distancesParCategorie: { enExploitation: 80 },
         },
       });
 

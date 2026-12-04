@@ -215,7 +215,7 @@ export class EnrichissementSwaggerDto implements IEnrichissementOutput {
 
   @ApiProperty({
     description:
-      "Risques technologiques : installation classée (ICPE) soumise à autorisation ou à enregistrement, en exploitation, à moins de 500 m, ou secteur d'information sur les sols (SIS) à moins de 1 km",
+      "Risques technologiques : installation classée (ICPE) soumise à autorisation ou à enregistrement, en exploitation, à 250 m au plus, ou secteur d'information sur les sols (SIS) à moins de 1 km",
     example: false,
   })
   presenceRisquesTechnologiques: boolean;
@@ -374,7 +374,7 @@ export class EnrichissementSwaggerDto implements IEnrichissementOutput {
 
   @ApiProperty({
     description:
-      "Site signalé comme potentiellement pollué : site pollué ADEME à moins de 500 m, ICPE soumise à autorisation ou à enregistrement (en exploitation ou fermée) à moins de 500 m, SIS à moins de 1 km, ou ancien site industriel CASIAS à moins de 100 m",
+      "Site signalé comme potentiellement pollué : site pollué ADEME à moins de 500 m, ICPE soumise à autorisation ou à enregistrement (en exploitation ou fermée) à 100 m au plus, SIS à moins de 1 km, ou ancien site industriel CASIAS à moins de 100 m",
     example: false,
   })
   siteReferencePollue: boolean;
