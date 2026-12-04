@@ -9,6 +9,7 @@ import {
 import { useIframe, useIsIframeMode } from "../iframe/useIframe";
 import { evenementsService } from "../services/api/api.evenements.service";
 import { STORAGE_KEYS } from "../config/storage-keys.config";
+import { lireCampagne } from "../utils/campagne.utils";
 
 /**
  * @param options.integrateurOverride force la valeur `integrateur` des événements (ex :
@@ -23,7 +24,8 @@ export function useEventTracking(options?: { integrateurOverride?: string }) {
   const captureSourceRef = useCallback(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const sourceParam = urlParams.get("source");
-    const refParam = urlParams.get("ref");
+    // En iframe, la campagne reste celle de l'intégrateur : pas de repli sur `mtm_campaign`
+    const refParam = isIframeMode ? urlParams.get("ref") : lireCampagne(urlParams);
 
     // Stocker en sessionStorage si présent dans l'URL
     if (sourceParam) sessionStorage.setItem(STORAGE_KEYS.SOURCE, sourceParam);
@@ -34,7 +36,7 @@ export function useEventTracking(options?: { integrateurOverride?: string }) {
     const ref = sessionStorage.getItem(STORAGE_KEYS.REF);
 
     return { source, ref };
-  }, []);
+  }, [isIframeMode]);
 
   // Fonction pour suivre les événements avec source et ref capturés
   const track = useCallback(
