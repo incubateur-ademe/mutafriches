@@ -145,12 +145,6 @@ export interface EnrichissementOutputDto {
   /** Données brutes des APIs de zonage pour le panneau de diagnostic */
   diagnosticZonages?: DiagnosticZonages;
 
-  /**
-   * Rayon en mètres de la règle ICPE appliqué lors d'un essai hors production (ADR-0059).
-   * Absent dès que la règle en vigueur s'applique, donc toujours absent en production.
-   */
-  rayonIcpeTest?: number;
-
   // TODO a supprimer Données Géorisques
   risquesGeorisques?: any;
 }

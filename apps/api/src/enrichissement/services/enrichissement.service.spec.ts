@@ -251,7 +251,7 @@ describe("EnrichissementService", () => {
       expect(transportEnrichissement.enrichir).toHaveBeenCalledWith(site);
       expect(urbanismeEnrichissement.enrichir).toHaveBeenCalledWith(site);
       expect(risquesNaturelsEnrichissement.enrichir).toHaveBeenCalledWith(site);
-      expect(risquesTechnologiquesEnrichissement.enrichir).toHaveBeenCalledWith(site, {});
+      expect(risquesTechnologiquesEnrichissement.enrichir).toHaveBeenCalledWith(site);
       expect(georisquesEnrichissement.enrichir).toHaveBeenCalled();
     });
 
@@ -566,7 +566,6 @@ describe("EnrichissementService", () => {
       expect(risquesNaturelsEnrichissement.enrichir).toHaveBeenCalledWith(siteSansCoordonnees);
       expect(risquesTechnologiquesEnrichissement.enrichir).toHaveBeenCalledWith(
         siteSansCoordonnees,
-        {},
       );
     });
   });
@@ -690,82 +689,6 @@ describe("EnrichissementService", () => {
           enrichissementSourceId: expect.any(String),
         }),
       );
-    });
-  });
-
-  describe("essai de rayon ICPE", () => {
-    const identifiantTest = "29232000AB0123";
-    const options = { rayonIcpeMetres: 100 };
-
-    const preparer = (): Site => {
-      const site = createMockSite();
-      setupAllMocksSuccess(site, {
-        cadastreEnrichissement,
-        energieEnrichissement,
-        transportEnrichissement,
-        urbanismeEnrichissement,
-        risquesNaturelsEnrichissement,
-        risquesTechnologiquesEnrichissement,
-        georisquesEnrichissement,
-        zonageOrchestrator,
-        reseauChaleurEnrichissement,
-      });
-      return site;
-    };
-
-    it("transmet le rayon aux deux règles ICPE et le restitue", async () => {
-      const site = preparer();
-
-      const result = await service.enrichir(identifiantTest, undefined, undefined, false, options);
-
-      expect(risquesTechnologiquesEnrichissement.enrichir).toHaveBeenCalledWith(site, options);
-      expect(pollutionDetection.enrichir).toHaveBeenCalledWith(site, options);
-      expect(result.rayonIcpeTest).toBe(100);
-    });
-
-    it("ne lit pas le cache, même s'il est chaud", async () => {
-      preparer();
-      enrichissementRepository.findValidCache.mockResolvedValue({
-        id: "cached-id-123",
-        donnees: createMockCachedEnrichissement(),
-      });
-
-      await service.enrichir(identifiantTest, undefined, undefined, false, options);
-
-      expect(enrichissementRepository.findValidCache).not.toHaveBeenCalled();
-      expect(cadastreEnrichissement.enrichir).toHaveBeenCalled();
-    });
-
-    it("n'enregistre rien : ni cache, ni journal, ni table attributaire", async () => {
-      preparer();
-
-      await service.enrichir(identifiantTest, undefined, undefined, false, options);
-
-      expect(enrichissementRepository.save).not.toHaveBeenCalled();
-      expect(attributaireService.rafraichirEnArrierePlan).not.toHaveBeenCalled();
-    });
-
-    it("n'enregistre pas non plus un essai en échec", async () => {
-      cadastreEnrichissement.enrichir.mockResolvedValue({
-        site: null,
-        result: { success: false, sourcesUtilisees: [], sourcesEchouees: ["cadastre"] },
-      });
-
-      await expect(
-        service.enrichir(identifiantTest, undefined, undefined, false, options),
-      ).rejects.toThrow();
-      expect(enrichissementRepository.save).not.toHaveBeenCalled();
-    });
-
-    it("laisse le marqueur absent hors essai", async () => {
-      preparer();
-      enrichissementRepository.findValidCache.mockResolvedValue(null);
-      enrichissementRepository.save.mockResolvedValue({});
-
-      const result = await service.enrichir(identifiantTest);
-
-      expect(result.rayonIcpeTest).toBeUndefined();
-      expect(pollutionDetection.enrichir).toHaveBeenCalledWith(expect.anything(), {});
     });
   });
 });

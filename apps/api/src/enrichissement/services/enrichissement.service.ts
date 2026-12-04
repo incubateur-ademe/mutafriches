@@ -28,7 +28,6 @@ import { PollutionDetectionService } from "./pollution/pollution-detection.servi
 import { EnrEnrichissementService } from "./enr/enr-enrichissement.service";
 import { EnrCalculator } from "./enr/enr.calculator";
 import { AttributaireService } from "../../attributaire/attributaire.service";
-import { OptionsEnrichissement } from "./shared/enrichissement.types";
 
 /**
  * Service principal d'enrichissement - Orchestrateur
@@ -84,18 +83,14 @@ export class EnrichissementService {
     sourceUtilisation?: string,
     integrateur?: string,
     acceptDegradedCache: boolean = false,
-    options: OptionsEnrichissement = {},
   ): Promise<EnrichissementOutputDto> {
     const startTime = Date.now();
-    const estEssai = this.estEssai(options, identifiantParcelle);
 
     // 0. VERIFIER LE CACHE
-    const cached = estEssai
-      ? null
-      : await this.enrichissementRepository.findValidCache(
-          identifiantParcelle,
-          acceptDegradedCache,
-        );
+    const cached = await this.enrichissementRepository.findValidCache(
+      identifiantParcelle,
+      acceptDegradedCache,
+    );
     if (cached) {
       this.logger.log(`Cache enrichissement hit pour ${identifiantParcelle}, source: ${cached.id}`);
 
@@ -189,10 +184,8 @@ export class EnrichissementService {
       );
 
       // 6. RISQUES TECHNOLOGIQUES (SIS + ICPE)
-      const risquesTechnologiquesResult = await this.risquesTechnologiquesEnrichissement.enrichir(
-        siteEval,
-        options,
-      );
+      const risquesTechnologiquesResult =
+        await this.risquesTechnologiquesEnrichissement.enrichir(siteEval);
       this.mergeEnrichmentResult(
         risquesTechnologiquesResult,
         sourcesUtilisees,
@@ -220,7 +213,7 @@ export class EnrichissementService {
       );
 
       // 9. POLLUTION (ADEME + SIS + ICPE + CASIAS)
-      const pollutionResult = await this.pollutionDetection.enrichir(siteEval, options);
+      const pollutionResult = await this.pollutionDetection.enrichir(siteEval);
       this.mergeEnrichmentResult(
         pollutionResult,
         sourcesUtilisees,
@@ -332,9 +325,6 @@ export class EnrichissementService {
         // Diagnostic zonages (dev/staging uniquement)
         diagnosticZonages: zonagesResult?.diagnosticZonages,
 
-        // Rayon ICPE d'essai (hors production, absent sinon)
-        rayonIcpeTest: options.rayonIcpeMetres,
-
         // Métadonnées d'enrichissement
         sourcesUtilisees: sourcesUniques,
         champsManquants: champsManquantsUniques,
@@ -351,7 +341,6 @@ export class EnrichissementService {
       codeErreur = CodeErreurEnrichissement.ENRICHISSEMENT_FAILED;
 
       this.logger.error(`Erreur enrichissement ${identifiantParcelle}:`, messageErreur);
-      if (estEssai) throw error;
 
       // Logger l'échec de manière non-bloquante
       this.saveEnrichissement(
@@ -372,8 +361,6 @@ export class EnrichissementService {
       // Relancer l'erreur pour le contrôleur
       throw error;
     }
-
-    if (estEssai) return result;
 
     // Logger le succès ou partiel de manière non-bloquante
     this.saveEnrichissement(
@@ -419,15 +406,11 @@ export class EnrichissementService {
     sourceUtilisation?: string,
     integrateur?: string,
     acceptDegradedCache: boolean = false,
-    options: OptionsEnrichissement = {},
   ): Promise<EnrichissementOutputDto> {
     const startTime = Date.now();
-    const estEssai = this.estEssai(options, identifiants.join(","));
 
     // 0. VÉRIFIER LE CACHE SITE
-    const cached = estEssai
-      ? null
-      : await this.siteRepository.findValidCache(identifiants, acceptDegradedCache);
+    const cached = await this.siteRepository.findValidCache(identifiants, acceptDegradedCache);
     if (cached) {
       this.logger.log(`Cache site hit pour [${identifiants.join(",")}], source: ${cached.id}`);
 
@@ -528,10 +511,8 @@ export class EnrichissementService {
       siteEval.risqueInondation = siteEvalRisquesNaturels.risqueInondation;
 
       // 7. RISQUES TECHNOLOGIQUES -> centroïde du site
-      const risquesTechnologiquesResult = await this.risquesTechnologiquesEnrichissement.enrichir(
-        siteEval,
-        options,
-      );
+      const risquesTechnologiquesResult =
+        await this.risquesTechnologiquesEnrichissement.enrichir(siteEval);
       this.mergeEnrichmentResult(
         risquesTechnologiquesResult,
         sourcesUtilisees,
@@ -561,7 +542,7 @@ export class EnrichissementService {
       );
 
       // 10. POLLUTION -> centroide du site
-      const pollutionResult = await this.pollutionDetection.enrichir(siteEval, options);
+      const pollutionResult = await this.pollutionDetection.enrichir(siteEval);
       this.mergeEnrichmentResult(
         pollutionResult,
         sourcesUtilisees,
@@ -676,9 +657,6 @@ export class EnrichissementService {
         // Diagnostic zonages (dev/staging uniquement)
         diagnosticZonages: zonagesResult?.diagnosticZonages,
 
-        // Rayon ICPE d'essai (hors production, absent sinon)
-        rayonIcpeTest: options.rayonIcpeMetres,
-
         // Métadonnées
         sourcesUtilisees: sourcesUniques,
         champsManquants: champsManquantsUniques,
@@ -697,7 +675,6 @@ export class EnrichissementService {
       codeErreur = CodeErreurEnrichissement.ENRICHISSEMENT_FAILED;
 
       this.logger.error(`Erreur enrichissement site [${identifiants.join(",")}]:`, messageErreur);
-      if (estEssai) throw error;
 
       this.saveSite(
         identifiants,
@@ -718,8 +695,6 @@ export class EnrichissementService {
       throw error;
     }
 
-    if (estEssai) return result;
-
     // Persister le site enrichi (non-bloquant)
     this.saveSite(
       identifiants,
@@ -739,16 +714,6 @@ export class EnrichissementService {
     this.alimenterTableAttributaire(identifiants, statut, result);
 
     return result;
-  }
-
-  // Un essai de rayon ICPE ne lit ni n'alimente le cache, les journaux d'appel et la table
-  // attributaire : son résultat ne doit jamais être resservi à un appel normal (ADR-0059)
-  private estEssai(options: OptionsEnrichissement, identifiants: string): boolean {
-    if (options.rayonIcpeMetres === undefined) return false;
-    this.logger.warn(
-      `Essai de rayon ICPE à ${options.rayonIcpeMetres} m pour ${identifiants} : sans cache ni enregistrement`,
-    );
-    return true;
   }
 
   /**

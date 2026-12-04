@@ -510,30 +510,11 @@ Sinon : false
 Une installation fermée ne porte plus de risque d'exploitation : elle ne déclenche que la
 pré-sélection pollution (domaine suivant).
 
-#### 6.4 Rayon d'essai (hors production)
-
-`POST /enrichissement?rayonIcpe=100|500|1000` remplace le rayon de 500 m de la règle ICPE, pour
-le risque comme pour la pollution, afin de comparer les effets de seuil avant arbitrage
-(ADR-0059). Dans l'interface, le panneau latéral « Réglages d'essai » de `/analyser` (visible en
-développement et en staging, comme le panneau de diagnostic) transmet le choix. Une étiquette
-« Rayon ICPE : … » reste affichée au-dessus du bouton des panneaux, de `/analyser` aux
-résultats : elle donne le rayon choisi, puis celui de l'analyse en cours.
-
-- Accepté en `staging` et en `development` seulement ; **ignoré en production** et quand
-  `NODE_ENV` est absent. Une valeur hors liste est rejetée en 400.
-- `500` est la règle en vigueur : parcours normal, cache compris.
-- Un essai (100 ou 1 000 m) ne lit pas le cache et n'écrit rien : ni `enrichissements`, ni
-  `sites`, ni table attributaire. La réponse porte `rayonIcpeTest`.
-- `POST /evaluation/calculer` reconnaît ce marqueur : calcul sans cache, évaluation non
-  enregistrée, donc sans `evaluationId`.
-- Le rayon du SIS reste à 1 km.
-
 ### Champs enrichis
 
 ```typescript
 {
   presenceRisquesTechnologiques: boolean  // SIS à moins de 1 km OU ICPE classée en exploitation à 500 m au plus
-  rayonIcpeTest?: number                  // Essai hors production uniquement, absent sinon
 }
 ```
 

@@ -344,7 +344,6 @@ describe("Registre des intégrateurs E2E", () => {
         SourceUtilisation.API_DIRECTE,
         `qgis:${DOMAINE}`,
         false,
-        {},
       );
     });
 
@@ -358,7 +357,6 @@ describe("Registre des intégrateurs E2E", () => {
         SourceUtilisation.API_DIRECTE,
         `qgis:${DOMAINE}`,
         false,
-        {},
       );
     });
 
