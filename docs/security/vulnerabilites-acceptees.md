@@ -325,3 +325,37 @@ plancher redondant, sans le contredire.
 |--------|----------|------|--------|---------------|------|
 | `minimatch` | moderate | GHSA-g3hv-75wg-m249 (DoS par amplification de `globparts`) | `.>@typescript-eslint/…>minimatch` (10.2.x), `.>eslint>@eslint/config-array>minimatch` (3.1.5) | Lint uniquement, sur les motifs de nos propres fichiers de configuration, jamais sur une entrée externe. Corrigé seulement en 11.0.1 : un override franchirait la majeure déclarée par `typescript-eslint` (`^10`) et `eslint` (`^3`) | Revoir à chaque groupe Dependabot ; lever dès que `typescript-eslint` et `eslint` acceptent `minimatch` 11 |
 | `deepmerge` | low | GHSA-gcqx-w48m-w2h4 (pollution de prototype de l'objet fusionné) | `apps__api>@nestjs/cli>fork-ts-checker-webpack-plugin>deepmerge` | Build uniquement, sur les options du plugin écrites dans notre configuration. Aucune version corrigée publiée (dernière : 4.3.1, mars 2023) | Lever si `@nestjs/cli` abandonne `fork-ts-checker-webpack-plugin` ou si `deepmerge` publie un correctif |
+
+---
+
+## Audit du 2026-11-25 — outillage de développement
+
+**Déclencheur** : revue du groupe Dependabot #283, prévue par le plan de l'acceptation `minimatch`
+du 2026-11-03.
+**État initial** (`main` avant #283) : `pnpm audit --prod` propre ; `pnpm audit` → 1 moderate
+(`minimatch`, 8 chemins).
+**État final** (`main` après #283) : `pnpm audit --prod` → `No known vulnerabilities found` ;
+`pnpm audit` → 1 moderate (`minimatch`, 3 chemins), acceptée ci-dessous.
+
+### Acceptations du 2026-11-03 levées
+
+| Paquet | Avis | Motif |
+|--------|------|-------|
+| `minimatch` sous `@typescript-eslint` | GHSA-g3hv-75wg-m249 | `typescript-eslint` 8.73.0 déclare `minimatch` `^11.0.1` : 10.2.6 → **11.0.9** |
+| `deepmerge` | GHSA-gcqx-w48m-w2h4 | Avis retiré par GitHub le 2026-11-16 : `pnpm audit` ne le remonte plus (version inchangée, 4.3.1) |
+
+Le chemin `.>eslint>@eslint/config-array>minimatch` (3.1.5) cité le 2026-11-03 n'a jamais été
+concerné : l'avis vise `>=7.0.0 <11.0.1`.
+
+### Outillage de développement — 1 acceptée
+
+| Paquet | Sévérité | Avis | Chemin | Justification | Plan |
+|--------|----------|------|--------|---------------|------|
+| `minimatch` | moderate | GHSA-g3hv-75wg-m249 (DoS par amplification de `globparts`) | `.>eslint-plugin-react>minimatch` (10.2.5), `apps__api>@swc/cli>minimatch` et `apps__api>@nestjs/cli>@swc/cli>minimatch` (10.2.6) | Lint et build uniquement, sur les motifs de nos propres fichiers, jamais sur une entrée externe ; absent du conteneur déployé | Corriger par les overrides (ci-dessous) ; revoir à chaque groupe Dependabot |
+
+Ces deux versions 10.x ne viennent pas des parents : `eslint-plugin-react` 7.37.5 déclare `^3.1.2`
+et `@swc/cli` 0.8.2 `^9.0.3`. Ce sont nos planchers nus `minimatch@<3.1.3` et
+`minimatch@>=9.0.0 <9.0.7` (`pnpm-workspace.yaml`) qui leur ont fait franchir la majeure.
+Borner le premier à `<4` ramène `eslint-plugin-react` en 3.1.5, hors de la plage vulnérable.
+Pour `@swc/cli`, aucune 9.x ni 10.x n'est corrigée (correctif en 11.0.1 seulement) : relever son
+plancher à `>=11.0.1`, ou attendre un `@swc/cli` qui déclare `minimatch` 11.
