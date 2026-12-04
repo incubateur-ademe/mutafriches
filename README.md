@@ -213,6 +213,7 @@ pnpm validate               # Tout vérifier (format + lint + typecheck + test)
 | `/api/donnees-externes/imports` | GET | Statut des imports de référentiels |
 | `/api/donnees-externes/apis` | GET | Dernier état du monitoring des APIs externes |
 | `/api/donnees-externes/apis/refresh` | POST | Relancer le monitoring des APIs externes (jeton `X-Refresh-Token`) |
+| `/api/conservation/identifiants-visiteurs/purge` | POST | Effacer les identifiants visiteurs de plus de 25 mois (jeton `X-Refresh-Token`, cron quotidien) |
 
 ## 🎨 Interface utilisateur
 
@@ -254,6 +255,9 @@ NODE_ENV=production
 PORT=<fourni par Scalingo>
 SCALINGO_POSTGRESQL_URL=<fourni par addon PostgreSQL>
 ```
+
+`DUREE_CONSERVATION_VISITEUR_MOIS` (optionnelle, 25 par défaut et au plus) raccourcit la durée
+au-delà de laquelle l'identifiant visiteur est effacé de la base (ADR-0057).
 
 ### Build et déploiement
 
@@ -306,6 +310,10 @@ Système de tracking léger pour mesurer l'engagement utilisateur :
 - Étapes formulaire (progression, abandon)
 - Actions utilisateur (enrichissement, calcul)
 - Téléchargements de résultats
+
+**Identifiant visiteur** : renouvelé dans le navigateur 13 mois après sa création, effacé de la
+base au-delà de 25 mois par le workflow quotidien `purge-identifiants-visiteurs.yml` (plafonds
+CNIL, ADR-0057). Détails : [`docs/analytics-tracking.md`](docs/analytics-tracking.md).
 
 ## 📚 Documentation
 

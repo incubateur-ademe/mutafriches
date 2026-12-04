@@ -392,10 +392,11 @@ apps/api/src/
 ├── partenaires/            # Pages partenaires multisites et export CNIG
 ├── cartofriches/           # Recherche des friches Cartofriches
 ├── donnees-externes/       # Registre des imports (IMPORT_DATASETS) et monitoring des APIs
+├── conservation/           # Purge des identifiants visiteurs au-delà de 25 mois (ADR-0057)
 ├── metabase/               # Intégration dashboard Metabase
 ├── shared/                 # Services, guards, database, utilitaires partagés
 │   ├── database/           # Schémas Drizzle, migrations
-│   └── guards/             # IntegrateurOriginGuard, OriginGuard
+│   └── guards/             # IntegrateurOriginGuard, ApiRefreshTokenGuard
 └── scripts/                # Scripts d'import de données (BPE, transport, ADEME)
 ```
 
@@ -505,9 +506,15 @@ Toutes les variables sont lues via la classe centralisée **`AppConfig`** (`apps
 | POST /api/integrateurs/declarations | Aucun (formulaires, extension QGIS) | Ouvert | Ouvert, 5 par heure et par IP |
 | POST /evenements | OriginGuard | localhost + Mutafriches | Mutafriches uniquement |
 | POST /api/donnees-externes/apis/refresh | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
+| POST /api/conservation/identifiants-visiteurs/purge | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
 | GET /api/attributaire/sites | Aucun (lecture publique) | Ouvert | Ouvert, `ThrottlerGuard` global |
 
 CORS reflète nos origines, les dashboards ADEME, `ALLOWED_ORIGINS` (`construireOriginesCors`) et les domaines déclarés du registre (`estOrigineCorsDeclaree`), plus toute origine locale en `development`. Les en-têtes de sécurité viennent de `helmet` ; la CSP se limite à `frame-ancestors` (nous-mêmes, `INTEGRATEURS_IFRAME`, `ALLOWED_ORIGINS`) : un domaine déclaré pour l'API ne suffit pas à nous embarquer. Les autres directives restent à écrire.
+
+### Conservation de l'identifiant visiteur
+
+- `DUREE_CONSERVATION_VISITEUR_MOIS` : durée au-delà de laquelle l'identifiant visiteur est effacé de `evenements_utilisateur` et `evaluations` (25 par défaut). La validation refuse plus de 25 : c'est le plafond CNIL de la mesure d'audience exemptée (ADR-0057). La politique de confidentialité affiche les constantes de `packages/shared-types/src/evenements/conservation.ts`, pas cette variable : on peut raccourcir, jamais allonger.
+- La purge tourne chaque jour via le workflow GitHub `purge-identifiants-visiteurs.yml`, avec le même jeton que le monitoring (`API_REFRESH_TOKEN`). Toutes les tâches planifiées vivent dans GitHub Actions : ne pas en créer chez Scalingo (`cron.json`).
 
 ### Contacts des déclarants (Brevo)
 

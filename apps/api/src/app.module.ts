@@ -12,6 +12,7 @@ import { CartofrichesModule } from "./cartofriches/cartofriches.module";
 import { MetabaseModule } from "./metabase/metabase.module";
 import { AttributaireModule } from "./attributaire/attributaire.module";
 import { IntegrateursModule } from "./integrateurs/integrateurs.module";
+import { ConservationModule } from "./conservation/conservation.module";
 import { DatabaseModule } from "./shared/database/database.module";
 import { SharedModule } from "./shared/shared.module";
 import { ConfigModule } from "./config";
@@ -37,6 +38,7 @@ import { ConfigModule } from "./config";
     CartofrichesModule,
     MetabaseModule,
     AttributaireModule,
+    ConservationModule,
   ],
   controllers: [AppController],
   providers: [

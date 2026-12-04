@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS } from "@mutafriches/shared-types";
 import {
   getEnvironment,
   isDeployed,
@@ -109,6 +110,13 @@ export class AppConfig {
   // URL publique de l'application (pages partenaires, liens exposés dans les exports).
   get publicUrl(): string {
     return this.env.API_URL ?? this.defaultApiUrl;
+  }
+
+  get conservation() {
+    return {
+      identifiantVisiteurMois:
+        this.env.DUREE_CONSERVATION_VISITEUR_MOIS ?? DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS,
+    };
   }
 
   get scripts() {

@@ -28,4 +28,27 @@ describe("validateEnvironment", () => {
   it("rejette un NODE_ENV inconnu", () => {
     expect(() => validateEnvironment({ NODE_ENV: "prod" })).toThrow(/NODE_ENV/);
   });
+
+  it("accepte une durée de conservation de l'identifiant visiteur jusqu'au plafond CNIL", () => {
+    expect(
+      validateEnvironment({ DUREE_CONSERVATION_VISITEUR_MOIS: "25" })
+        .DUREE_CONSERVATION_VISITEUR_MOIS,
+    ).toBe(25);
+    expect(
+      validateEnvironment({ DUREE_CONSERVATION_VISITEUR_MOIS: "1" })
+        .DUREE_CONSERVATION_VISITEUR_MOIS,
+    ).toBe(1);
+  });
+
+  it("rejette une durée de conservation au-delà de 25 mois, nulle ou non numérique", () => {
+    expect(() => validateEnvironment({ DUREE_CONSERVATION_VISITEUR_MOIS: "36" })).toThrow(
+      /DUREE_CONSERVATION_VISITEUR_MOIS/,
+    );
+    expect(() => validateEnvironment({ DUREE_CONSERVATION_VISITEUR_MOIS: "0" })).toThrow(
+      /DUREE_CONSERVATION_VISITEUR_MOIS/,
+    );
+    expect(() => validateEnvironment({ DUREE_CONSERVATION_VISITEUR_MOIS: "abc" })).toThrow(
+      /DUREE_CONSERVATION_VISITEUR_MOIS/,
+    );
+  });
 });
