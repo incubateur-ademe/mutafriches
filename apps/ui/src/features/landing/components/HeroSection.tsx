@@ -13,7 +13,7 @@ export function HeroSection() {
           .hero-banner-wrapper { display: none; }
         }
       `}</style>
-      <div className="fr-container max-md:py-8 md:py-12">
+      <div className="fr-container">
         <div className="fr-grid-row fr-grid-row--gutters fr-py-12v fr-grid-row--middle">
           <div className="fr-col-12 fr-col-md-7">
             <h1>Identifier les usages les plus adaptés aux friches de votre territoire</h1>
@@ -25,7 +25,7 @@ export function HeroSection() {
             </p>
 
             {sitesEvalues !== null && (
-              <p className="inline-block text-xs font-bold tracking-wide uppercase text-[var(--text-mention-grey)] mb-6">
+              <p className="inline-block uppercase text-[var(--text-mention-grey)]">
                 <strong>Plus de {formaterNombre(sitesEvalues)} sites déjà évalués !</strong>
               </p>
             )}
@@ -37,7 +37,7 @@ export function HeroSection() {
             </div>
           </div>
 
-          <div className="fr-col-12 fr-col-md-5 py-0">
+          <div className="fr-col-12 fr-col-md-5">
             <div
               className="hero-banner-wrapper"
               style={{

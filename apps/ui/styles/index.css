@@ -1,5 +1,5 @@
-@tailwind base;
-@tailwind components;
+/* Thème seul, sans preflight (il écraserait le DSFR) : sans thème, aucune classe d'espacement n'est générée */
+@import "tailwindcss/theme.css" layer(theme);
 @tailwind utilities;
 
 /* Neutraliser les styles DSFR sur les contrôles Leaflet */
