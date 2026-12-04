@@ -14,6 +14,7 @@ import { useEffect, useRef } from "react";
 import { CanalIntegrateur, TypeEvenement } from "@mutafriches/shared-types";
 import { useIframe } from "./shared/iframe/useIframe";
 import { ScrollToTop } from "./shared/components/common/ScrollToTop";
+import { Matomo } from "./shared/analytics/Matomo";
 
 // Pages
 import { LandingPage } from "./features/landing/pages/LandingPage";
@@ -54,6 +55,7 @@ function AppContent() {
   return (
     <>
       <ScrollToTop />
+      <Matomo />
       <Routes>
         {/* Landing page */}
         <Route path={ROUTES.HOME} element={<LandingPage />} />
