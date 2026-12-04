@@ -3,6 +3,7 @@ import {
   RisqueRetraitGonflementArgile,
   RisqueCavitesSouterraines,
   RisqueInondation,
+  SEUIL_CAVITES_METRES,
 } from "@mutafriches/shared-types";
 import { CavitesResultNormalized } from "../../adapters/georisques/cavites/cavites.types";
 
@@ -64,7 +65,7 @@ export class RisquesNaturelsCalculator {
     }
 
     // OUI seulement si cavité à moins de 500m
-    if (distancePlusProche <= 500) {
+    if (distancePlusProche <= SEUIL_CAVITES_METRES) {
       return RisqueCavitesSouterraines.OUI;
     }
 

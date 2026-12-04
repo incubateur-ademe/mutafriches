@@ -409,7 +409,7 @@ Les 6 APIs sont appelées en parallèle via `Promise.allSettled()`.
 **Constantes** :
 ```typescript
 GEORISQUES_RAYONS_DEFAUT.CAVITES = 1000  // 1 km
-SEUIL_CAVITES_M = 500                    // 500m
+SEUIL_CAVITES_METRES = 500               // 500 m (shared-types)
 ```
 
 #### 5.3 Risque Inondation
