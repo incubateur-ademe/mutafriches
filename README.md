@@ -378,11 +378,13 @@ https://mutafriches.beta.gouv.fr/iframe?integrator=benefriches&callbackUrl=https
 
 ### Liens trackés (analytics)
 
-Pour le tracking analytics (usage externe de Mutafriches sans iframe), utiliser le paramètre `source` :
+Pour suivre une campagne (usage externe de Mutafriches sans iframe), utiliser le paramètre `mtm_campaign`, lu par Matomo et par Metabase (colonne `ref`) :
 
 ```
-https://mutafriches.beta.gouv.fr?source={partenaire}
+https://mutafriches.beta.gouv.fr/?mtm_campaign=<campagne>
 ```
+
+Remplacer `<campagne>` par un nom sans espace ni accent. Les liens `?ref=` et `?source=` déjà diffusés restent pris en compte (détail : `docs/analytics-tracking.md`).
 
 Les intégrateurs API et QGIS se déclarent eux-mêmes (table `integrateurs`, ADR-0055) ; les intégrateurs iframe sont dans le registre `INTEGRATEURS_IFRAME` (voir `CLAUDE.md`).
 

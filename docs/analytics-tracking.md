@@ -26,8 +26,8 @@
 - **Une page vue par changement de route**, plus les liens sortants et téléchargements. Aucun
   événement, aucune dimension personnalisée.
 - **URL filtrée** (`construireUrlSuivie`) : chemin, plus `onglet`, `vue` et les paramètres de
-  campagne `mtm_*` / `pk_*`. `callbackUrl`, `integrator`, `source` et `ref` ne partent pas : les
-  liens de campagne lus par Matomo utilisent `mtm_campaign`, ceux lus par Metabase `source` / `ref`.
+  campagne `mtm_*` / `pk_*`. `callbackUrl`, `integrator`, `source` et `ref` ne partent pas : Matomo
+  ne lit que `mtm_campaign` (voir « Liens de campagne » ci-dessous).
 - **Rien dans une iframe** : le trafic Bénéfriches ne se lit que dans Metabase.
 - **Jamais de recoupement** : ni `visitor_id`, ni `session_id`, ni identifiant d'évaluation vers
   Matomo (condition de l'exemption de consentement).
@@ -45,6 +45,22 @@
   étapes : elle ne passe pas par la qualification.
 - **Instance** : l'exemption de consentement suppose l'adresse IP tronquée sur 2 octets et les
   données brutes supprimées au-delà de 25 mois (Administration → Confidentialité).
+
+### Liens de campagne : un seul paramètre
+
+Un lien diffusé (conférence, lettre d'information, réseau social) porte `mtm_campaign` :
+`https://mutafriches.beta.gouv.fr/?mtm_campaign=<campagne>`. Matomo le lit nativement, et le site
+l'enregistre aussi dans la colonne `ref` des événements, lue par Metabase (`lireCampagne`,
+`apps/ui/src/shared/utils/campagne.utils.ts`).
+
+- `ref` l'emporte sur `mtm_campaign` : les liens `?ref=` déjà diffusés gardent leur campagne.
+- Le nom de la campagne n'identifie personne : le reprendre des deux côtés ne recoupe aucun visiteur.
+- Pas de repli en iframe : la campagne y reste `iframe-<intégrateur>`.
+- 100 caractères au plus (au-delà, la valeur est tronquée), sans espace ni accent.
+- `source` reste un paramètre distinct (colonne `source_campagne`, 20 caractères au plus) : une
+  valeur plus longue fait refuser l'événement, qui disparaît sans erreur.
+- Un lien qui ne portait que `mtm_campaign` était compté sans campagne dans Metabase avant ce
+  repli : ne pas lire l'apparition de sa campagne comme un nouveau trafic.
 
 ## Modèle de données
 
