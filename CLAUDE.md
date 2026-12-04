@@ -293,7 +293,8 @@ Règles :
 - Préférer le **pourquoi** au quoi (le diff montre déjà le quoi).
 - **Aucune mention d'auteur ou de co-auteur** dans le corps du commit (pas de `Co-Authored-By`, pas de `Generated with`, etc.). L'auteur git suffit.
 - Committer uniquement à la demande explicite de l'utilisateur.
-- **Ne jamais `git push` de sa propre initiative.** Pousser et ouvrir la PR uniquement sur demande explicite de l'utilisateur, et **jamais en `--force`**. Le push reste soumis à confirmation par la règle `ask` de `.claude/settings.json`, y compris en mode auto. Sans demande, se limiter au commit local.
+- **Ne jamais `git push` de sa propre initiative.** Pousser et ouvrir la PR uniquement sur demande explicite de l'utilisateur. Le push reste soumis à confirmation par la règle `ask` de `.claude/settings.json`, y compris en mode auto. Sans demande, se limiter au commit local.
+- **Push forcé : jamais sur `main`.** Sur une autre branche, il n'est admis que pour publier un rebase que l'utilisateur a validé : pousser alors avec `--force-with-lease`, puis vérifier que les commits restent signés. Dans tout autre cas, pas de `--force`.
 
 ### Compaction du contexte
 
