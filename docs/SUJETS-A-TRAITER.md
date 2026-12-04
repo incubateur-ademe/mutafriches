@@ -151,15 +151,15 @@ Format d'une entrée :
 
 ### Rayon ICPE : arbitrer après les essais en staging, puis retirer le réglage
 
-- **Origine** : ADR-0057 (règle ICPE par régime et état d'activité)
+- **Origine** : ADR-0059 (règle ICPE par régime et état d'activité)
 - **Écarté parce que** : le rayon de 500 m est conservé faute d'arbitrage ; la mesure donne 30 % de sites à risque technologique à 100 m, 43 % à 500 m et 64 % à 1 000 m, et l'équipe produit veut voir l'effet sur des sites qu'elle connaît. Le rayon du SIS reste à 1 km (décision prise, hors sujet)
 - **Préalable** : essais en staging avec le panneau « Réglages d'essai » de `/analyser` ; une fois le rayon arrêté, le porter dans `RAYON_ICPE_DEFAUT_METRES` et retirer le paramètre `rayonIcpe`, le champ `rayonIcpeTest`, `lireOptionsDeTest`, le court-circuit de `OrchestrateurService` et le panneau
 
 ### Régime de déclaration des installations classées (« Autres régimes »)
 
-- **Origine** : ADR-0057
+- **Origine** : ADR-0059
 - **Écarté parce que** : GéoRisques range sous « Autres régimes » des fiches sans état d'activité, dont vraisemblablement les installations soumises à déclaration ; aucune documentation de l'API ne le confirme. Elles sont écartées des deux règles
-- **Préalable** : confirmation du contenu d'« Autres régimes » auprès de GéoRisques, puis arbitrage produit : les garder pour la seule pré-sélection pollution remonterait la part de sites signalés (chiffre dans l'ADR-0057)
+- **Préalable** : confirmation du contenu d'« Autres régimes » auprès de GéoRisques, puis arbitrage produit : les garder pour la seule pré-sélection pollution remonterait la part de sites signalés (chiffre dans l'ADR-0059)
 
 ### Valeurs de zonage sans score dans la matrice
 

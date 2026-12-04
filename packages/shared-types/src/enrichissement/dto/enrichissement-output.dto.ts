@@ -146,7 +146,7 @@ export interface EnrichissementOutputDto {
   diagnosticZonages?: DiagnosticZonages;
 
   /**
-   * Rayon en mètres de la règle ICPE appliqué lors d'un essai hors production (ADR-0057).
+   * Rayon en mètres de la règle ICPE appliqué lors d'un essai hors production (ADR-0059).
    * Absent dès que la règle en vigueur s'applique, donc toujours absent en production.
    */
   rayonIcpeTest?: number;

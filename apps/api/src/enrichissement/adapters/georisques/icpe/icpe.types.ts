@@ -90,7 +90,7 @@ export interface IcpeApiResponse {
 
 /**
  * Distance en mètres à l'installation la plus proche, par catégorie retenue par la règle
- * ICPE (ADR-0057). Seules les installations soumises à autorisation ou enregistrement y
+ * ICPE (ADR-0059). Seules les installations soumises à autorisation ou enregistrement y
  * figurent ; une catégorie absente = aucune installation de ce type dans le rayon de recherche.
  */
 export interface DistancesIcpeParCategorie {

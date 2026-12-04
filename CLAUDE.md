@@ -440,7 +440,7 @@ Le test dédié (`versions.spec.ts`) garantit l'ordre chronologique ascendant st
 - **IGN Cadastre** (`cadastre.data.gouv.fr`) : données parcellaires, géométrie, surface
 - **BDNB** (`api.bdnb.io`) : surface bâtie, **10 000 appels/mois par IP** et 120/min ; cache 30 jours par parcelle `cache_bdnb_parcelles` + appels groupés (ADR-0052)
 - **Enedis** (`data.enedis.fr`) : distance raccordement électrique
-- **GéoRisques** (`georisques.gouv.fr`) : 13 APIs risques (RGA, SIS, ICPE, cavités, inondation, CATNAT, etc.), plus CASIAS (anciens sites industriels) pour la seule détection de pollution, rayon de 100 m (ADR-0056). Les fiches ICPE ne comptent que sous régime d'autorisation ou d'enregistrement, à 500 m au plus : en exploitation pour le risque technologique, fermées comprises pour la pollution (ADR-0057)
+- **GéoRisques** (`georisques.gouv.fr`) : 13 APIs risques (RGA, SIS, ICPE, cavités, inondation, CATNAT, etc.), plus CASIAS (anciens sites industriels) pour la seule détection de pollution, rayon de 100 m (ADR-0056). Les fiches ICPE ne comptent que sous régime d'autorisation ou d'enregistrement, à 500 m au plus : en exploitation pour le risque technologique, fermées comprises pour la pollution (ADR-0059)
 - **API Carto Nature** (`apicarto.ign.fr`) : zonages environnementaux (Natura 2000, ZNIEFF, Parcs)
 - **API Carto GPU** (`apicarto.ign.fr`) : zonages patrimoniaux et réglementaires (PLU, Monuments)
 - **IGN WFS** (`data.geopf.fr`) : tronçons autoroutiers et bretelles BD TOPO, d'où sont déduites les entrées d'autoroute
@@ -510,7 +510,7 @@ Toutes les variables sont lues via la classe centralisée **`AppConfig`** (`apps
 | POST /api/conservation/identifiants-visiteurs/purge | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
 | GET /api/attributaire/sites | Aucun (lecture publique) | Ouvert | Ouvert, `ThrottlerGuard` global |
 
-`POST /enrichissement?rayonIcpe=100|500|1000` est un réglage d'essai (ADR-0057) : lu en `staging` et en `development` seulement, ignoré en production et sans `NODE_ENV`. Un essai (100 ou 1 000 m) ne lit aucun cache et n'écrit rien (`enrichissements`, `sites`, `evaluations`, table attributaire) ; la réponse porte `rayonIcpeTest`. À retirer une fois le rayon arbitré (`docs/SUJETS-A-TRAITER.md`).
+`POST /enrichissement?rayonIcpe=100|500|1000` est un réglage d'essai (ADR-0059) : lu en `staging` et en `development` seulement, ignoré en production et sans `NODE_ENV`. Un essai (100 ou 1 000 m) ne lit aucun cache et n'écrit rien (`enrichissements`, `sites`, `evaluations`, table attributaire) ; la réponse porte `rayonIcpeTest`. À retirer une fois le rayon arbitré (`docs/SUJETS-A-TRAITER.md`).
 
 CORS reflète nos origines, les dashboards ADEME, `ALLOWED_ORIGINS` (`construireOriginesCors`) et les domaines déclarés du registre (`estOrigineCorsDeclaree`), plus toute origine locale en `development`. Les en-têtes de sécurité viennent de `helmet` ; la CSP se limite à `frame-ancestors` (nous-mêmes, `INTEGRATEURS_IFRAME`, `ALLOWED_ORIGINS`) : un domaine déclaré pour l'API ne suffit pas à nous embarquer. Les autres directives restent à écrire.
 

@@ -15,7 +15,7 @@ export interface RayonIcpePanelProps {
   onChange: (rayon: RayonIcpeTest) => void;
 }
 
-// Réglage d'essai du rayon de la règle ICPE, avant de lancer l'analyse (ADR-0057)
+// Réglage d'essai du rayon de la règle ICPE, avant de lancer l'analyse (ADR-0059)
 export const RayonIcpePanel: React.FC<RayonIcpePanelProps> = ({ rayon, onChange }) => {
   const { isOpen, ouvrir, fermer } = useTiroir();
 

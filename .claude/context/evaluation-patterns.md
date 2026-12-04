@@ -317,7 +317,7 @@ résultat en cache. L'itération sur la constante partagée ferme ce mode de pan
 
 ### Essai de rayon ICPE (hors production)
 
-Un enrichissement marqué `rayonIcpeTest` (ADR-0057, `POST /enrichissement?rayonIcpe=`) est un
+Un enrichissement marqué `rayonIcpeTest` (ADR-0059, `POST /enrichissement?rayonIcpe=`) est un
 essai : en `staging` et en `development`, `calculerMutabilite` ne lit pas le cache, ne persiste
 rien et répond sans `evaluationId`. En production le marqueur est ignoré.
 

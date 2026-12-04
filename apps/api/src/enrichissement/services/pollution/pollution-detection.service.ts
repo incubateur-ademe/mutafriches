@@ -20,7 +20,7 @@ import { EnrichmentResult, OptionsEnrichissement } from "../shared/enrichissemen
  * - Parcelle à moins de 500m d'un site ADEME
  * - Parcelle dans un secteur SIS
  * - Parcelle à moins de 500m d'une ICPE soumise à autorisation ou enregistrement, en
- *   exploitation, fermée ou d'état non renseigné (ADR-0057)
+ *   exploitation, fermée ou d'état non renseigné (ADR-0059)
  * - Parcelle à moins de 100m d'un site CASIAS (ADR-0056)
  *
  * Pattern uniforme : enrichir(site) mute site.siteReferencePollue et retourne EnrichmentResult
@@ -195,7 +195,7 @@ export class PollutionDetectionService {
   }
 
   // Une installation classée a pu polluer qu'elle tourne encore ou non : la fermeture ne
-  // l'écarte pas, à l'inverse de la règle des risques technologiques (ADR-0057)
+  // l'écarte pas, à l'inverse de la règle des risques technologiques (ADR-0059)
   private async checkIcpe(
     latitude: number,
     longitude: number,

@@ -1,6 +1,6 @@
 import { DistancesIcpeParCategorie } from "./icpe.types";
 
-// Libellés renvoyés par GéoRisques (aucune liste fermée dans la spec, cf. ADR-0057)
+// Libellés renvoyés par GéoRisques (aucune liste fermée dans la spec, cf. ADR-0059)
 const REGIMES_CLASSES = ["autorisation", "enregistrement"];
 const PREFIXE_EN_EXPLOITATION = "en exploitation";
 const ETAT_FIN_EXPLOITATION = "en fin d'exploitation";

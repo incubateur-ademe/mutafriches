@@ -742,7 +742,7 @@ export class EnrichissementService {
   }
 
   // Un essai de rayon ICPE ne lit ni n'alimente le cache, les journaux d'appel et la table
-  // attributaire : son résultat ne doit jamais être resservi à un appel normal (ADR-0057)
+  // attributaire : son résultat ne doit jamais être resservi à un appel normal (ADR-0059)
   private estEssai(options: OptionsEnrichissement, identifiants: string): boolean {
     if (options.rayonIcpeMetres === undefined) return false;
     this.logger.warn(

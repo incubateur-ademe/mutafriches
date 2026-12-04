@@ -144,7 +144,7 @@ export class RisquesTechnologiquesEnrichissementService {
     return distance !== undefined ? `${Math.round(distance)} m` : "aucune";
   }
 
-  // Seule une installation classée en exploitation porte un risque (ADR-0057)
+  // Seule une installation classée en exploitation porte un risque (ADR-0059)
   private async getIcpe(coordonnees: { latitude: number; longitude: number }): Promise<{
     nombreIcpe: number;
     distanceEnExploitation?: number;

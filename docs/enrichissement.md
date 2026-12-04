@@ -464,7 +464,7 @@ GEORISQUES_RAYONS_DEFAUT.SIS = 1000  // 1 km
 #### 6.2 Installations Classées (ICPE)
 
 L'API GéoRisques renvoie sous le nom d'« installations classées » des fiches de tous régimes.
-Seules celles soumises à **autorisation** ou à **enregistrement** comptent (ADR-0057) :
+Seules celles soumises à **autorisation** ou à **enregistrement** comptent (ADR-0059) :
 
 | `regime` | `etatActivite` | Catégorie | Risque technologique | Pré-sélection pollution |
 |----------|----------------|-----------|----------------------|-------------------------|
@@ -514,7 +514,7 @@ pré-sélection pollution (domaine suivant).
 
 `POST /enrichissement?rayonIcpe=100|500|1000` remplace le rayon de 500 m de la règle ICPE, pour
 le risque comme pour la pollution, afin de comparer les effets de seuil avant arbitrage
-(ADR-0057). Dans l'interface, le panneau latéral « Réglages d'essai » de `/analyser` (visible en
+(ADR-0059). Dans l'interface, le panneau latéral « Réglages d'essai » de `/analyser` (visible en
 développement et en staging, comme le panneau de diagnostic) transmet le choix. Une étiquette
 « Rayon ICPE : … » reste affichée au-dessus du bouton des panneaux, de `/analyser` aux
 résultats : elle donne le rayon choisi, puis celui de l'analyse en cours.
@@ -565,7 +565,7 @@ siteReferencePollue = true SI AU MOINS UNE condition vraie :
 1. ADEME : Parcelle dans rayon de recherche d'un site ADEME pollué
 2. SIS : Présence SIS (rayon 1 km)
 3. ICPE : installation soumise à autorisation ou enregistrement, en exploitation, fermée
-   ou d'état non renseigné, à moins de 500m (ADR-0057)
+   ou d'état non renseigné, à moins de 500m (ADR-0059)
 4. CASIAS : au moins un site recensé à moins de 100m du centroïde
 
 Opérateur logique : OU (inclusif)
@@ -967,7 +967,7 @@ RAYON_RECHERCHE_COMMERCES_M = 500  // 500m (distance de marche)
 
 ### Pollution
 ```typescript
-RAYON_ICPE_DEFAUT_METRES = 500  // Rayon de la règle ICPE (risque et pollution, ADR-0057)
+RAYON_ICPE_DEFAUT_METRES = 500  // Rayon de la règle ICPE (risque et pollution, ADR-0059)
 // Seuil pollution CASIAS : GEORISQUES_RAYONS_DEFAUT.CASIAS (100 m, ADR-0056)
 ```
 

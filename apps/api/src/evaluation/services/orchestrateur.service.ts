@@ -103,7 +103,7 @@ export class OrchestrateurService {
     const nombreParcelles = input.donneesEnrichies.nombreParcelles;
 
     // Enrichissement obtenu avec un rayon ICPE d'essai (hors production) : ni cache ni
-    // persistance, le résultat ne doit jamais être resservi à un appel normal (ADR-0057)
+    // persistance, le résultat ne doit jamais être resservi à un appel normal (ADR-0059)
     const estEssai =
       input.donneesEnrichies.rayonIcpeTest !== undefined &&
       getAppConfig().runtime.reglagesDeTestAutorises;

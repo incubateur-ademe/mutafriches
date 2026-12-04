@@ -44,7 +44,7 @@ class EnrichissementService {
     if (options?.partenaire) {
       queryParams.partenaire = options.partenaire;
     }
-    // Essai hors production : l'API ignore ce paramètre en production (ADR-0057)
+    // Essai hors production : l'API ignore ce paramètre en production (ADR-0059)
     if (options?.rayonIcpe !== undefined) {
       queryParams.rayonIcpe = String(options.rayonIcpe);
     }

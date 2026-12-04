@@ -59,7 +59,7 @@ export const GEORISQUES_NOMBRE_RESULTATS_RECENTS = {
 } as const;
 
 // L'API ne trie pas par distance : tout lire en une page pour ne manquer aucune fiche proche.
-// 137 fiches à 1 km dans le centre de Marseille, 1000 acceptées par page (ADR-0057).
+// 137 fiches à 1 km dans le centre de Marseille, 1000 acceptées par page (ADR-0059).
 export const GEORISQUES_TAILLE_PAGE_ICPE = 1000;
 
 /**

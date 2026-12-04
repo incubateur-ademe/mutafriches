@@ -6,7 +6,7 @@ interface RayonIcpeBadgeProps {
   rayon: number;
 }
 
-// Rappel permanent du rayon ICPE, au-dessus du bouton flottant des panneaux d'essai (ADR-0057)
+// Rappel permanent du rayon ICPE, au-dessus du bouton flottant des panneaux d'essai (ADR-0059)
 export const RayonIcpeBadge: React.FC<RayonIcpeBadgeProps> = ({ rayon }) => {
   const essai = rayon !== RAYON_ICPE_DEFAUT_METRES;
 

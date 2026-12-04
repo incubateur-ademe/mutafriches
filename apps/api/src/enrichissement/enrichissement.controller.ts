@@ -197,7 +197,7 @@ export class EnrichissementController {
     }
   }
 
-  // Rayon d'essai de la règle ICPE : ignoré hors staging et développement (ADR-0057)
+  // Rayon d'essai de la règle ICPE : ignoré hors staging et développement (ADR-0059)
   private lireOptionsDeTest(rayonIcpeRaw?: string): OptionsEnrichissement {
     if (rayonIcpeRaw === undefined || !getAppConfig().runtime.reglagesDeTestAutorises) {
       return {};

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { RAYON_ICPE_DEFAUT_METRES } from "@mutafriches/shared-types";
 
-// Règle des risques technologiques : logique pure, sans effet de bord (ADR-0057)
+// Règle des risques technologiques : logique pure, sans effet de bord (ADR-0059)
 @Injectable()
 export class RisquesTechnologiquesCalculator {
   private readonly logger = new Logger(RisquesTechnologiquesCalculator.name);
