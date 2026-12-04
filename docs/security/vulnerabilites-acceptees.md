@@ -359,3 +359,36 @@ et `@swc/cli` 0.8.2 `^9.0.3`. Ce sont nos planchers nus `minimatch@<3.1.3` et
 Borner le premier à `<4` ramène `eslint-plugin-react` en 3.1.5, hors de la plage vulnérable.
 Pour `@swc/cli`, aucune 9.x ni 10.x n'est corrigée (correctif en 11.0.1 seulement) : relever son
 plancher à `>=11.0.1`, ou attendre un `@swc/cli` qui déclare `minimatch` 11.
+
+---
+
+## Audit du 2026-12-04 — outillage de développement
+
+**Déclencheur** : revue des groupes Dependabot #290 et #294, prévue par le plan de l'acceptation
+`minimatch` du 2026-11-25.
+**État initial** (`main` avant #294) : `pnpm audit --prod` propre ; `pnpm audit` → 5 (1 critical,
+1 high, 3 moderate).
+**État final** : `pnpm audit --prod` et `pnpm audit` → `No known vulnerabilities found`.
+
+### Outillage de développement — 5 corrigées
+
+| Paquet | Sévérité | Avis | Chemin | Correction |
+|--------|----------|------|--------|------------|
+| `cross-spawn` | critical, high | GHSA-ghv9-86vm-4v8m (injection de commande via fichier batch), GHSA-m6qr-m48x-3xhh (injection d'argument) | `.>eslint>cross-spawn`, `apps__api>cross-env>cross-spawn`, `apps__api>@swc/cli>…>execa>cross-spawn` | Windows uniquement. 7.0.6 → **7.1.2** par Dependabot (#294) |
+| `minimatch` | 2 × moderate | GHSA-g3hv-75wg-m249 (DoS par amplification de `globparts`), GHSA-c859-jr93-m5j4 (`escape()` imprécis) | `.>eslint-plugin-react>minimatch` (10.2.5) | Plancher `minimatch@<3.1.3` borné à `<4` : 10.2.5 → **3.1.5**, hors des deux plages (`>=7.0.0`) |
+| `minimatch` | 2 × moderate | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | `apps__api>@swc/cli>minimatch`, `apps__api>@nestjs/cli>@swc/cli>minimatch` (10.2.6) | Override `@swc/cli>minimatch` `>=11.0.8 <12` : 10.2.6 → **11.0.9** ; plancher `minimatch@>=9.0.0 <9.0.7` borné à `<10` |
+| `terser` | moderate | GHSA-6jpm-p5cq-9q44 (fuite du `sourcesContent` des sourcemaps d'entrée) | `apps__api>@nestjs/cli>webpack>terser-webpack-plugin>terser`, `apps__ui>vite>terser` (18 chemins) | Override `>=5.51.3 <6`, dans la majeure déclarée par webpack et vite : 5.48.0 → **5.51.4** |
+
+### Acceptation du 2026-11-25 levée
+
+| Paquet | Avis | Motif |
+|--------|------|-------|
+| `minimatch` | GHSA-g3hv-75wg-m249 | Corrigé par les overrides ci-dessus, comme le prévoyait son plan |
+
+`@swc/cli` 0.8.2, dernière version publiée, déclare `minimatch` `^9.0.3` et aucune 9.x n'est
+corrigée : l'override franchit la majeure. Risque nul en pratique : `@swc/cli` n'appelle que
+`minimatch()`, inchangé en v11, et ni un script ni le build Nest (builder `tsc`) ne l'exécutent ;
+vitest compile par `@swc/core`. À retirer quand `@swc/cli` déclarera `minimatch` 11.
+
+Borner le plancher v3 ramène aussi `fork-ts-checker-webpack-plugin` (qui déclare `^3.0.4`) de
+11.0.9 à 3.1.5 : il revient dans sa majeure, hors des deux plages vulnérables.
