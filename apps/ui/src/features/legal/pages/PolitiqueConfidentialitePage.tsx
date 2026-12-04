@@ -1,12 +1,17 @@
 import React from "react";
+import {
+  DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS,
+  DUREE_VIE_IDENTIFIANT_VISITEUR_MOIS,
+} from "@mutafriches/shared-types";
 import { Layout } from "@shared/components/layout/Layout";
+import { STORAGE_KEYS } from "@shared/config/storage-keys.config";
 
 export const PolitiqueConfidentialitePage: React.FC = () => {
   return (
     <Layout>
       <div className="fr-mb-4w">
         <h1 className="fr-h3">Politique de confidentialité</h1>
-        <p className="fr-text--sm fr-mb-0">Dernière mise à jour : 25 novembre 2026.</p>
+        <p className="fr-text--sm fr-mb-0">Dernière mise à jour : 4 décembre 2026.</p>
       </div>
 
       <p className="fr-text--lg">
@@ -31,8 +36,9 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
           vous analysez (données publiques, non personnelles dans la majorité des cas) ;
         </li>
         <li>
-          un <strong>identifiant visiteur anonyme</strong> stocké dans votre navigateur, qui ne
-          contient aucune donnée personnelle et sert uniquement à mesurer la récurrence d'usage ;
+          un <strong>identifiant visiteur</strong> : un code tiré au hasard et stocké dans votre
+          navigateur, sans lien avec votre nom ni votre adresse, qui sert uniquement à savoir si un
+          même navigateur revient sur le service ;
         </li>
         <li>
           des <strong>données techniques</strong> liées à la navigation (type de navigateur,
@@ -80,15 +86,23 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
 
       <h2 className="fr-h5">5. Combien de temps sont-elles conservées ?</h2>
       <p>
-        Les données d'usage (analyses, événements et identifiant visiteur anonyme) sont conservées
-        pendant une durée maximale de <strong>36 mois</strong>. Les adresses e-mail des demandes de
-        contact sont conservées le temps nécessaire au traitement de la demande, puis archivées
-        conformément aux délais légaux applicables. Les prénom, nom et adresse e-mail d'une
-        déclaration d'utilisation sont conservés au plus <strong>36 mois</strong> après cette
-        déclaration ; vous pouvez demander leur retrait à tout moment.
+        Dans votre navigateur, l'identifiant visiteur est remplacé par un nouveau{" "}
+        <strong>{DUREE_VIE_IDENTIFIANT_VISITEUR_MOIS} mois</strong> après sa création. Ce délai
+        n'est pas prolongé par vos visites suivantes.
       </p>
-      <p className="fr-text--sm fr-mb-2w">
-        Cette durée est provisoire et fera l'objet d'une politique de purge dédiée.
+      <p>
+        Dans notre base, les analyses et événements de navigation restent rattachés à cet
+        identifiant pendant <strong>{DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS} mois</strong> au
+        plus. Au-delà, l'identifiant en est effacé automatiquement, chaque jour : ces données ne
+        peuvent plus être reliées entre elles ni à un navigateur, et ne servent plus qu'à des
+        statistiques de fréquentation.
+      </p>
+      <p>
+        Les adresses e-mail des demandes de contact sont conservées le temps nécessaire au
+        traitement de la demande, puis archivées conformément aux délais légaux applicables. Les
+        prénom, nom et adresse e-mail d'une déclaration d'utilisation sont conservés au plus{" "}
+        <strong>36 mois</strong> après cette déclaration ; vous pouvez demander leur retrait à tout
+        moment.
       </p>
 
       <h2 className="fr-h5">6. Qui a accès aux données ?</h2>
@@ -102,10 +116,14 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
 
       <h2 className="fr-h5">7. Cookies et traceurs</h2>
       <p>
-        Mutafriches n'utilise <strong>aucun cookie publicitaire ni traceur tiers</strong>. Seul un
-        identifiant anonyme est stocké localement dans votre navigateur (clé
-        <code> mutafriches_visitor_id</code>) à des fins de mesure d'audience interne. Vous pouvez
-        le supprimer à tout moment en vidant les données de site de votre navigateur.
+        Mutafriches n'utilise <strong>aucun cookie publicitaire ni traceur tiers</strong>. Pour
+        mesurer sa fréquentation, et pour son seul usage, le service stocke dans votre navigateur
+        l'identifiant visiteur (clé <code>{STORAGE_KEYS.VISITOR_ID}</code>) et sa date de création
+        (clé <code>{STORAGE_KEYS.VISITOR_ID_CREE_LE}</code>). Leurs durées, de{" "}
+        {DUREE_VIE_IDENTIFIANT_VISITEUR_MOIS} mois dans le navigateur et de{" "}
+        {DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS} mois dans notre base, suivent les
+        recommandations de la CNIL pour la mesure d'audience. Vous pouvez les supprimer à tout
+        moment en effaçant les données de site de votre navigateur.
       </p>
 
       <h2 className="fr-h5">8. Vos droits</h2>
