@@ -31,6 +31,14 @@ describe("AppConfig", () => {
     expect(config.database.ssl).toEqual({ rejectUnauthorized: false });
   });
 
+  it("conserve l'identifiant visiteur 25 mois par défaut, surchargeable", () => {
+    delete process.env.DUREE_CONSERVATION_VISITEUR_MOIS;
+    expect(new AppConfig().conservation.identifiantVisiteurMois).toBe(25);
+
+    process.env.DUREE_CONSERVATION_VISITEUR_MOIS = "13";
+    expect(new AppConfig().conservation.identifiantVisiteurMois).toBe(13);
+  });
+
   it("throw au constructeur si une variable est invalide", () => {
     process.env.PORT = "pas-un-nombre";
     expect(() => new AppConfig()).toThrow(/PORT/);

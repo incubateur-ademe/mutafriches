@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import type { ApiMonitoringSnapshot, ImportStatusOutput } from "@mutafriches/shared-types";
 import { ImportsService } from "./imports.service";
 import { ApiMonitoringService } from "./api-monitoring.service";
-import { ApiRefreshTokenGuard } from "./api-refresh-token.guard";
+import { ApiRefreshTokenGuard } from "../shared/guards";
 import { ApiStandardErrors } from "../shared/swagger";
 import { ORIGINES_DASHBOARDS_ADEME } from "../shared/utils";
 

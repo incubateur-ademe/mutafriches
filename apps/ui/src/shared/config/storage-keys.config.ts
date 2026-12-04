@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
 
   // Identifiant visiteur anonyme persistant (localStorage) — conforme, cf. ADR-0018
   VISITOR_ID: "mutafriches_visitor_id",
+  // Date de création de l'identifiant visiteur, renouvelé au bout de 13 mois (ADR-0057)
+  VISITOR_ID_CREE_LE: "mutafriches_visitor_id_cree_le",
 
   // État du formulaire (localStorage) — hérité (séparateur "-"), gelé
   FORM_STATE: "mutafriches-form-state",

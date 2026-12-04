@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from "../../config/storage-keys.config";
+import { lireOuCreerIdentifiantVisiteur } from "./identifiant-visiteur";
 import type { ApiError, ApiErrorResponse } from "./api.types";
 
 /** Identifiant visiteur en mémoire si localStorage indisponible (navigation privée, storage tiers bloqué) */
@@ -21,16 +21,12 @@ export const generateSessionId = (): string => {
 };
 
 /**
- * Récupère (ou crée) un identifiant visiteur anonyme stable entre visites.
+ * Récupère (ou crée) l'identifiant visiteur anonyme, renouvelé 13 mois après sa création.
  * Persisté en localStorage ; repli en mémoire si le storage est inaccessible.
  */
 export const getOrCreateVisitorId = (): string => {
   try {
-    const existant = window.localStorage.getItem(STORAGE_KEYS.VISITOR_ID);
-    if (existant) return existant;
-    const nouveau = genererUuid();
-    window.localStorage.setItem(STORAGE_KEYS.VISITOR_ID, nouveau);
-    return nouveau;
+    return lireOuCreerIdentifiantVisiteur(window.localStorage, new Date(), genererUuid);
   } catch {
     // localStorage indisponible : repli en mémoire pour la durée de la session
     if (!visitorIdMemoryFallback) {

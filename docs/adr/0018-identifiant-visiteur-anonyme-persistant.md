@@ -51,6 +51,7 @@ Mutafriches n'a aucune authentification : il faut un proxy anonyme et stable d'u
 
 - Identifiant lié au navigateur : effacement du storage, multi-appareils ou navigation privée fragmentent la mesure.
 - RGPD : identifiant anonyme sans PII, sans usage publicitaire ni cross-site ; durée de conservation à documenter et mention à valider dans la politique de confidentialité.
+  Durées fixées par l'ADR-0057 : identifiant renouvelé dans le navigateur au bout de 13 mois, effacé de la base au-delà de 25 mois.
 - Les statistiques de récurrence ne sont exploitables qu'après accumulation de données post-déploiement (les évaluations/événements antérieurs n'ont pas de `visitor_id`).
 
 ### Migration (si applicable)
@@ -65,5 +66,5 @@ Mutafriches n'a aucune authentification : il faut un proxy anonyme et stable d'u
 - API : `apps/api/src/evaluation/repositories/evaluation.repository.ts`, `apps/api/src/evaluation/services/orchestrateur.service.ts`, `apps/api/src/evenements/services/evenement.service.ts`
 - UI : `apps/ui/src/shared/services/api/api.utils.ts`, `apps/ui/src/shared/services/api/api.evenements.service.ts`, `apps/ui/src/shared/services/api/api.evaluation.service.ts`, `apps/ui/src/features/resultats/pages/ResultatsPage.tsx`
 - Types : `packages/shared-types/src/evenements/dto/evenement-input.dto.ts`, `packages/shared-types/src/evaluation/dto/calculer-mutabilite-input.dto.ts`
-- ADR liés : ADR-0012 (tracking source vs intégrateur), ADR-0008 (intégration iframe postMessage)
+- ADR liés : ADR-0012 (tracking source vs intégrateur), ADR-0008 (intégration iframe postMessage), ADR-0057 (durées de vie et purge)
 - Migration : `apps/api/src/shared/database/migrations/0024_strong_wolfpack.sql`

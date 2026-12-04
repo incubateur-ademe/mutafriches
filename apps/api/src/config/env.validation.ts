@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { plainToInstance, Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, Min, validateSync } from "class-validator";
+import { DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS } from "@mutafriches/shared-types";
 
 export type NodeEnv = "development" | "production" | "staging" | "test";
 
@@ -119,6 +120,14 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   PARTENAIRE?: string;
+
+  // Délai d'effacement de l'identifiant visiteur ; plafonné au maximum CNIL (ADR-0057)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS)
+  DUREE_CONSERVATION_VISITEUR_MOIS?: number;
 }
 
 // Valide les variables d'environnement et retourne l'objet typé.

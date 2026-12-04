@@ -111,6 +111,7 @@ export function buildSwaggerConfig() {
     .addTag("evaluation", "Calcul de mutabilité sur 7 usages (matrice 31 critères × 7 usages)")
     .addTag("stats", "KPIs publics Mutafriches")
     .addTag("donnees-externes", "Statut des sources externes (cache, monitoring)")
+    .addTag("conservation", "Purge des données d'usage au-delà de leur durée de conservation")
     .addTag("health", "Vérification de l'état de santé de l'API")
     .build();
 }

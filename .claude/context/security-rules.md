@@ -91,6 +91,14 @@ const response = await firstValueFrom(this.httpService.get(url));
 - S'applique à : `POST /evenements`
 - Les intégrateurs ne doivent PAS envoyer d'événements
 
+### ApiRefreshTokenGuard
+
+- Jeton `X-Refresh-Token` (= `API_REFRESH_TOKEN`) des tâches planifiées GitHub Actions, comparé
+  en temps constant ; refus si le jeton serveur manque, sauf en `development`
+- S'applique à : `POST /api/donnees-externes/apis/refresh`, `POST /api/conservation/identifiants-visiteurs/purge`
+- Réservé aux tâches de maintenance idempotentes qui ne renvoient aucune donnée : une route qui
+  lit des données ou accepte un paramètre élargissant son effet demande son propre contrôle
+
 ### Routes publiques sans guard
 
 - Les lectures (`GET /evaluation/:id`, `GET /evaluation/metadata`, `GET /api/stats`,

@@ -7,22 +7,12 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { timingSafeEqual } from "crypto";
-import { getAppConfig } from "../config";
-import { isDevelopment } from "../shared/utils";
+import { getAppConfig } from "../../config";
+import { isDevelopment } from "../utils";
 
-/**
- * Guard qui protège l'endpoint POST /api/donnees-externes/apis/refresh.
- *
- * Vérifie que la requête fournit un header `X-Refresh-Token` correspondant à
- * la variable d'environnement `API_REFRESH_TOKEN`.
- *
- * Utilisé par le workflow GitHub Actions `api-monitoring.yml`, qui dispose du
- * token via un secret GH.
- *
- * Si `API_REFRESH_TOKEN` n'est pas définie côté serveur, le guard rejette
- * toutes les requêtes (fail-closed) sauf en mode développement où il laisse
- * passer pour permettre le test local.
- */
+// Jeton partagé des tâches planifiées GitHub Actions (`X-Refresh-Token` = `API_REFRESH_TOKEN`) :
+// monitoring des APIs externes (`api-monitoring.yml`) et purge des identifiants visiteurs
+// (`purge-identifiants-visiteurs.yml`, ADR-0057). Sans jeton serveur : refus, sauf en développement.
 @Injectable()
 export class ApiRefreshTokenGuard implements CanActivate {
   private readonly logger = new Logger(ApiRefreshTokenGuard.name);
@@ -39,12 +29,12 @@ export class ApiRefreshTokenGuard implements CanActivate {
         );
         return true;
       }
-      this.logger.error("API_REFRESH_TOKEN non définie côté serveur — refresh refusé");
+      this.logger.error("API_REFRESH_TOKEN non définie côté serveur — requête refusée");
       throw new UnauthorizedException("Authentification non configurée");
     }
 
     if (typeof providedToken !== "string" || !jetonsIdentiques(providedToken, expectedToken)) {
-      throw new UnauthorizedException("Token de refresh invalide");
+      throw new UnauthorizedException("Jeton invalide");
     }
 
     return true;
