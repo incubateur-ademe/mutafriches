@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { DEFAULT_IFRAME_CONTEXT, INTEGRATORS } from "./IframeContext.constants";
 import { IframeContext } from "./IframeContext";
 import { STORAGE_KEYS } from "../config/storage-keys.config";
+import { lireCampagne } from "../utils/campagne.utils";
 
 interface IframeProviderProps {
   children: React.ReactNode;
@@ -33,7 +34,7 @@ export function IframeProvider({ children }: IframeProviderProps) {
     } else {
       // Mode standalone sans intégrateur
       const sourceParam = params.get("source");
-      const refParam = params.get("ref");
+      const refParam = lireCampagne(params);
 
       if (sourceParam) {
         sessionStorage.setItem(STORAGE_KEYS.SOURCE, sourceParam);
