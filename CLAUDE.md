@@ -166,7 +166,7 @@ Pour **chaque feature identifiée** (un groupe cohérent de modifications, typiq
   | Un critère, un poids, une règle de scoring ou d'exclusion | Les quatre fichiers « Documentation OBLIGATOIRE » de la section algorithme (dont `docs/matrice-scoring.md`), plus `docs/export-cnig.md` si un attribut CNIG change |
   | Une route, un DTO d'entrée/sortie ou un guard | `README.md` (tableau des routes), `docs/integration/README.md`, `docs/acces-api-integrateur.md`, la page publique `/documentation-integration` (`apps/ui/src/features/documentation/components/DocumentationApi.tsx`) si la route est ouverte aux intégrateurs, et le DTO Swagger de sortie |
   | La table attributaire (colonnes, règles d'alimentation, route `GET /api/attributaire/sites`) | `docs/table-attributaire.md`, la référence de la route dans `docs/integration/README.md`, `DocumentationApi.tsx`, ADR-0053 si une règle change |
-  | Un événement de tracking | `docs/analytics-tracking.md` |
+  | Un événement de tracking | `docs/analytics-tracking.md` (les événements vivent dans `evenements_utilisateur` et Metabase ; Matomo n'en reçoit aucun, ADR-0058) |
   | Une commande, un script ou une variable d'environnement | `README.md`, section « Commandes courantes » et « Variables d'environnement » de ce fichier |
   | Un choix d'architecture | ADR dans `docs/adr/` (voir « ADR automatique ») |
   | Un partenaire | `docs/ajout-partenaire.md` |
@@ -516,6 +516,13 @@ CORS reflète nos origines, les dashboards ADEME, `ALLOWED_ORIGINS` (`construire
 
 - `DUREE_CONSERVATION_VISITEUR_MOIS` : durée au-delà de laquelle l'identifiant visiteur est effacé de `evenements_utilisateur` et `evaluations` (25 par défaut). La validation refuse plus de 25 : c'est le plafond CNIL de la mesure d'audience exemptée (ADR-0057). La politique de confidentialité affiche les constantes de `packages/shared-types/src/evenements/conservation.ts`, pas cette variable : on peut raccourcir, jamais allonger.
 - La purge tourne chaque jour via le workflow GitHub `purge-identifiants-visiteurs.yml`, avec le même jeton que le monitoring (`API_REFRESH_TOKEN`). Toutes les tâches planifiées vivent dans GitHub Actions : ne pas en créer chez Scalingo (`cron.json`).
+
+### Mesure d'audience Matomo (UI)
+
+Matomo (`stats.beta.gouv.fr`) ne mesure que le **trafic** : pages vues, provenance, appareils (ADR-0058). Les **événements** restent dans `evenements_utilisateur`, lus par Metabase : ne jamais en envoyer à Matomo, ni `visitor_id`, `session_id` ou identifiant d'évaluation (pas de recoupement, condition de l'exemption de consentement). Sans cookie, coupé dans une iframe, URL filtrée par liste blanche (`construireUrlSuivie`). Code : `apps/ui/src/shared/analytics/`, seul lecteur des variables ci-dessous.
+
+- `VITE_MATOMO_URL` (`https://stats.beta.gouv.fr`) et `VITE_MATOMO_SITE_ID` : posées sur l'app Scalingo de **production seulement**. Figées au build : redéployer après un changement. Sans elles, ou en dehors d'un build de production, rien n'est envoyé ; une valeur invalide désactive Matomo avec un `console.warn`
+- `VITE_DEBUG_MATOMO=true` : trace les pages vues en console (`[Mutafriches matomo]`) sans rien envoyer
 
 ### Contacts des déclarants (Brevo)
 

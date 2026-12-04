@@ -315,6 +315,12 @@ Système de tracking léger pour mesurer l'engagement utilisateur :
 base au-delà de 25 mois par le workflow quotidien `purge-identifiants-visiteurs.yml` (plafonds
 CNIL, ADR-0057). Détails : [`docs/analytics-tracking.md`](docs/analytics-tracking.md).
 
+**Matomo** (`stats.beta.gouv.fr`) : trafic seulement (pages vues, provenance, appareils), sans
+cookie et sans événement, coupé dans une iframe (ADR-0058). Les événements restent ci-dessus et se
+lisent dans Metabase. Variables UI, figées au build et posées en production seulement :
+`VITE_MATOMO_URL`, `VITE_MATOMO_SITE_ID` ; `VITE_DEBUG_MATOMO=true` trace les pages vues en console
+sans rien envoyer.
+
 ## 📚 Documentation
 
 Documentation complète dans le dossier [`docs/`](./docs/) :
