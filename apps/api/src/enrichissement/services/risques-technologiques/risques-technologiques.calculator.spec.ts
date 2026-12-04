@@ -41,10 +41,10 @@ describe("RisquesTechnologiquesCalculator", () => {
     });
 
     describe("Proximité ICPE", () => {
-      it("devrait retourner true si ICPE a moins de 500m (seuil)", () => {
+      it("devrait retourner true si ICPE a moins de 250m (seuil)", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 499; // < 500m
+        const distanceIcpe = 249; // < 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -53,10 +53,10 @@ describe("RisquesTechnologiquesCalculator", () => {
         expect(result).toBe(true);
       });
 
-      it("devrait retourner true si ICPE exactement a 500m (limite incluse)", () => {
+      it("devrait retourner true si ICPE exactement a 250m (limite incluse)", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 500; // = 500m
+        const distanceIcpe = 250; // = 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -65,10 +65,10 @@ describe("RisquesTechnologiquesCalculator", () => {
         expect(result).toBe(true);
       });
 
-      it("devrait retourner false si ICPE a plus de 500m", () => {
+      it("devrait retourner false si ICPE a plus de 250m", () => {
         // Arrange
         const presenceSis = false;
-        const distanceIcpe = 501; // > 500m
+        const distanceIcpe = 251; // > 250m
 
         // Act
         const result = calculator.evaluer(presenceSis, distanceIcpe);
@@ -140,16 +140,6 @@ describe("RisquesTechnologiquesCalculator", () => {
         // Assert
         expect(result).toBe(true);
       });
-    });
-  });
-
-  describe("getSeuilDistanceIcpe", () => {
-    it("devrait retourner 500 (constante du seuil)", () => {
-      // Act
-      const seuil = calculator.getSeuilDistanceIcpe();
-
-      // Assert
-      expect(seuil).toBe(500);
     });
   });
 });

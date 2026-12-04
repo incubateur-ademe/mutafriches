@@ -409,7 +409,7 @@ Les 6 APIs sont appelées en parallèle via `Promise.allSettled()`.
 **Constantes** :
 ```typescript
 GEORISQUES_RAYONS_DEFAUT.CAVITES = 1000  // 1 km
-SEUIL_CAVITES_M = 500                    // 500m
+SEUIL_CAVITES_METRES = 500               // 500 m (shared-types)
 ```
 
 #### 5.3 Risque Inondation
@@ -463,14 +463,37 @@ GEORISQUES_RAYONS_DEFAUT.SIS = 1000  // 1 km
 
 #### 6.2 Installations Classées (ICPE)
 
-**Algorithme** :
-1. Recherche ICPE dans rayon de 1 km
-2. Calcul distance ICPE la plus proche
-3. Retour : `distanceIcpePlusProche` en mètres
+L'API GéoRisques renvoie sous le nom d'« installations classées » des fiches de tous régimes.
+Seules celles soumises à **autorisation** ou à **enregistrement** comptent (ADR-0059) :
+
+| `regime` | `etatActivite` | Catégorie | Risque technologique | Pré-sélection pollution |
+|----------|----------------|-----------|----------------------|-------------------------|
+| Autorisation ou Enregistrement | « En exploitation avec titre », « En exploitation sans titre » | `enExploitation` | Oui | Oui |
+| Autorisation ou Enregistrement | « En fin d'exploitation » | `fermee` | Non | Oui |
+| Autorisation ou Enregistrement | non renseigné | `etatNonRenseigne` | Non | Oui |
+| « Autres régimes », « Non ICPE » | toujours non renseigné | écartée | Non | Non |
+
+Un régime ou un état d'activité non reconnu est écarté : la spec GéoRisques ne publie aucune
+liste fermée de ces libellés.
+
+**Algorithme** (`IcpeService`, `icpe.classification.ts`) :
+1. Recherche dans un rayon de 1 km, en **une seule page** de 1 000 fiches : l'API ne trie pas
+   par distance, une page de 100 pouvait cacher la fiche la plus proche (137 fiches à 1 km dans
+   le centre de Marseille)
+2. Calcul de la distance de chaque fiche au centroïde
+3. Retour : `distancesParCategorie` (`enExploitation`, `fermee`, `etatNonRenseigne`), la distance
+   en mètres de l'installation la plus proche de chaque catégorie retenue
+
+`plusProche`, `distancePlusProche`, `icpeProches` et `nombreIcpe` portent toujours sur **toutes**
+les fiches, tous régimes confondus : les données restituées brutes ne sont pas filtrées.
+`presenceSeveso` et `nombreSeveso` se lisent sur les libellés « Seveso seuil haut » et « Seveso
+seuil bas ».
 
 **Constantes** :
 ```typescript
-GEORISQUES_RAYONS_DEFAUT.ICPE = 1000  // 1 km
+GEORISQUES_RAYONS_DEFAUT.ICPE = 1000   // Rayon de recherche : 1 km
+GEORISQUES_TAILLE_PAGE_ICPE = 1000     // Toutes les fiches en une page
+RAYON_ICPE_RISQUE_METRES = 250         // Rayon de la règle du risque (shared-types)
 ```
 
 #### 6.3 Évaluation risque final
@@ -478,22 +501,20 @@ GEORISQUES_RAYONS_DEFAUT.ICPE = 1000  // 1 km
 **Algorithme de combinaison** :
 ```
 presenceRisquesTechnologiques = true SI :
-  - presenceSis = true OU
-  - distanceIcpePlusProche <= 500m
+  - presenceSis = true (rayon de 1 km) OU
+  - distancesParCategorie.enExploitation <= 250 m
 
 Sinon : false
 ```
 
-**Constantes** :
-```typescript
-SEUIL_DISTANCE_ICPE = 500  // 500m
-```
+Une installation fermée ne porte plus de risque d'exploitation : elle ne déclenche que la
+pré-sélection pollution (domaine suivant).
 
 ### Champs enrichis
 
 ```typescript
 {
-  presenceRisquesTechnologiques: boolean  // true si SIS présent OU ICPE < 500m
+  presenceRisquesTechnologiques: boolean  // SIS à moins de 1 km OU ICPE classée en exploitation à 250 m au plus
 }
 ```
 
@@ -524,7 +545,8 @@ siteReferencePollue = true SI AU MOINS UNE condition vraie :
 
 1. ADEME : Parcelle dans rayon de recherche d'un site ADEME pollué
 2. SIS : Présence SIS (rayon 1 km)
-3. ICPE : ICPE à moins de 500m
+3. ICPE : installation soumise à autorisation ou enregistrement, en exploitation, fermée
+   ou d'état non renseigné, à 100 m au plus (ADR-0059)
 4. CASIAS : au moins un site recensé à moins de 100m du centroïde
 
 Opérateur logique : OU (inclusif)
@@ -532,15 +554,15 @@ Opérateur logique : OU (inclusif)
 
 **Constantes** :
 ```typescript
-ICPE_DISTANCE_SEUIL_METRES = 500      // Seuil pollution ICPE
+RAYON_ICPE_POLLUTION_METRES = 100     // Rayon de la règle ICPE pour la pollution (250 m pour le risque technologique)
 GEORISQUES_RAYONS_DEFAUT.CASIAS = 100 // Seuil pollution CASIAS (ADR-0056)
 ```
 
 **Détail par source** :
 - `pollutionAdeme` : boolean
 - `pollutionSis` : boolean
-- `pollutionIcpe` : boolean (si distance <= 500m)
-- `distanceIcpePlusProche` : number (si applicable)
+- `pollutionIcpe` : boolean (installation classée à 100 m au plus, cf. tableau du domaine
+  Risques technologiques ; une installation fermée compte, elle a pu polluer)
 - `pollutionCasias` : boolean (si au moins un site dans le rayon)
 
 **CASIAS : un rayon court, par construction.** L'inventaire recense des activités passées
@@ -926,7 +948,8 @@ RAYON_RECHERCHE_COMMERCES_M = 500  // 500m (distance de marche)
 
 ### Pollution
 ```typescript
-ICPE_DISTANCE_SEUIL_METRES = 500  // Seuil pollution ICPE
+RAYON_ICPE_RISQUE_METRES = 250     // Rayon ICPE du risque technologique (ADR-0059)
+RAYON_ICPE_POLLUTION_METRES = 100  // Rayon ICPE de la pré-sélection pollution (ADR-0059)
 // Seuil pollution CASIAS : GEORISQUES_RAYONS_DEFAUT.CASIAS (100 m, ADR-0056)
 ```
 

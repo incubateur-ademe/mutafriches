@@ -105,7 +105,7 @@ describe("PollutionDetectionService", () => {
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_SIS);
     });
 
-    it("devrait détecter pollution si ICPE à moins de 500m", async () => {
+    it("devrait détecter pollution si ICPE à moins de 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -115,7 +115,11 @@ describe("PollutionDetectionService", () => {
       });
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 1, distancePlusProche: 300 },
+        data: {
+          nombreIcpe: 1,
+          distancePlusProche: 60,
+          distancesParCategorie: { enExploitation: 60 },
+        },
       });
 
       // Act
@@ -126,7 +130,7 @@ describe("PollutionDetectionService", () => {
       expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
     });
 
-    it("ne devrait PAS détecter pollution si ICPE à plus de 500m", async () => {
+    it("ne devrait PAS détecter pollution si ICPE à plus de 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -136,7 +140,11 @@ describe("PollutionDetectionService", () => {
       });
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 1, distancePlusProche: 600 },
+        data: {
+          nombreIcpe: 1,
+          distancePlusProche: 101,
+          distancesParCategorie: { enExploitation: 101 },
+        },
       });
 
       // Act
@@ -146,7 +154,7 @@ describe("PollutionDetectionService", () => {
       expect(site.siteReferencePollue).toBe(false);
     });
 
-    it("devrait détecter pollution si ICPE exactement à 500m", async () => {
+    it("devrait détecter pollution si ICPE exactement à 100m", async () => {
       // Arrange
       const site = createTestSite();
       ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
@@ -156,7 +164,11 @@ describe("PollutionDetectionService", () => {
       });
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 1, distancePlusProche: 500 },
+        data: {
+          nombreIcpe: 1,
+          distancePlusProche: 100,
+          distancesParCategorie: { enExploitation: 100 },
+        },
       });
 
       // Act
@@ -164,6 +176,77 @@ describe("PollutionDetectionService", () => {
 
       // Assert
       expect(site.siteReferencePollue).toBe(true);
+    });
+
+    describe("règle ICPE par régime et état d'activité", () => {
+      const sansAutreSource = (): void => {
+        ademeRepository.isSiteReferencePollue.mockResolvedValue(false);
+        sisService.getSisByLatLon.mockResolvedValue({
+          success: true,
+          data: { presenceSis: false },
+        });
+      };
+
+      const icpe = (
+        distancePlusProche: number,
+        distancesParCategorie: Record<string, number>,
+      ): void => {
+        icpeService.getIcpeByLatLon.mockResolvedValue({
+          success: true,
+          data: { nombreIcpe: 1, distancePlusProche, distancesParCategorie },
+        });
+      };
+
+      it("ignore une fiche non classée, même toute proche", async () => {
+        const site = createTestSite();
+        sansAutreSource();
+        icpe(20, {});
+
+        const result = await service.enrichir(site);
+
+        expect(site.siteReferencePollue).toBe(false);
+        expect(result.sourcesUtilisees).toContain(SourceEnrichissement.GEORISQUES_ICPE);
+      });
+
+      it("retient une installation classée fermée", async () => {
+        const site = createTestSite();
+        sansAutreSource();
+        icpe(53, { fermee: 53 });
+
+        await service.enrichir(site);
+
+        expect(site.siteReferencePollue).toBe(true);
+      });
+
+      it("retient une installation classée dont l'état n'est pas renseigné", async () => {
+        const site = createTestSite();
+        sansAutreSource();
+        icpe(80, { etatNonRenseigne: 80 });
+
+        await service.enrichir(site);
+
+        expect(site.siteReferencePollue).toBe(true);
+      });
+
+      it("retient la plus proche des catégories quand l'une dépasse le rayon", async () => {
+        const site = createTestSite();
+        sansAutreSource();
+        icpe(40, { enExploitation: 900, fermee: 90 });
+
+        await service.enrichir(site);
+
+        expect(site.siteReferencePollue).toBe(true);
+      });
+
+      it("ignore une installation dans le rayon du risque mais au-delà de 100 m", async () => {
+        const site = createTestSite();
+        sansAutreSource();
+        icpe(180, { enExploitation: 180 });
+
+        await service.enrichir(site);
+
+        expect(site.siteReferencePollue).toBe(false);
+      });
     });
 
     it("devrait détecter pollution si plusieurs sources positives", async () => {
@@ -176,7 +259,11 @@ describe("PollutionDetectionService", () => {
       });
       icpeService.getIcpeByLatLon.mockResolvedValue({
         success: true,
-        data: { nombreIcpe: 1, distancePlusProche: 200 },
+        data: {
+          nombreIcpe: 1,
+          distancePlusProche: 80,
+          distancesParCategorie: { enExploitation: 80 },
+        },
       });
 
       // Act

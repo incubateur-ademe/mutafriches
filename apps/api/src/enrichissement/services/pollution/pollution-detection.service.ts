@@ -1,15 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { SourceEnrichissement } from "@mutafriches/shared-types";
+import { RAYON_ICPE_POLLUTION_METRES, SourceEnrichissement } from "@mutafriches/shared-types";
 import { Site } from "../../../evaluation/entities/site.entity";
 import { AdemeSitesPolluesRepository } from "../../repositories/ademe-sites-pollues.repository";
 import { SisService } from "../../adapters/georisques/sis/sis.service";
 import { CasiasService } from "../../adapters/georisques/casias/casias.service";
 import { IcpeService } from "../../adapters/georisques/icpe/icpe.service";
 import { GEORISQUES_RAYONS_DEFAUT } from "../../adapters/georisques/georisques.constants";
+import { DistancesIcpeParCategorie } from "../../adapters/georisques/icpe/icpe.types";
 import { EnrichmentResult } from "../shared/enrichissement.types";
-
-/** Seuil de distance ICPE en mètres pour considérer le site comme pollué */
-const ICPE_DISTANCE_SEUIL_METRES = 500;
 
 /**
  * Service de détection de pollution combinant 4 sources :
@@ -21,7 +19,8 @@ const ICPE_DISTANCE_SEUIL_METRES = 500;
  * Le site est considéré comme pollué si AU MOINS UNE des conditions est vraie :
  * - Parcelle à moins de 500m d'un site ADEME
  * - Parcelle dans un secteur SIS
- * - Parcelle à moins de 500m d'une ICPE
+ * - Parcelle à 100m au plus d'une ICPE soumise à autorisation ou enregistrement, en
+ *   exploitation, fermée ou d'état non renseigné (ADR-0059)
  * - Parcelle à moins de 100m d'un site CASIAS (ADR-0056)
  *
  * Pattern uniforme : enrichir(site) mute site.siteReferencePollue et retourne EnrichmentResult
@@ -194,10 +193,8 @@ export class PollutionDetectionService {
     }
   }
 
-  /**
-   * Vérifie la pollution via ICPE (GéoRisques API)
-   * Pollué si une ICPE est à moins de 500m
-   */
+  // Une installation classée a pu polluer qu'elle tourne encore ou non : la fermeture ne
+  // l'écarte pas, à l'inverse de la règle des risques technologiques (ADR-0059)
   private async checkIcpe(
     latitude: number,
     longitude: number,
@@ -213,9 +210,9 @@ export class PollutionDetectionService {
         return null;
       }
 
-      const distancePlusProche = result.data.distancePlusProche;
+      const distancePlusProche = this.distanceIcpeClassee(result.data.distancesParCategorie);
       const pollue =
-        distancePlusProche !== undefined && distancePlusProche <= ICPE_DISTANCE_SEUIL_METRES;
+        distancePlusProche !== undefined && distancePlusProche <= RAYON_ICPE_POLLUTION_METRES;
 
       return {
         pollue,
@@ -225,6 +222,13 @@ export class PollutionDetectionService {
       this.logger.error("Erreur lors de la vérification ICPE:", error);
       return null;
     }
+  }
+
+  private distanceIcpeClassee(distances: DistancesIcpeParCategorie = {}): number | undefined {
+    const connues = [distances.enExploitation, distances.fermee, distances.etatNonRenseigne].filter(
+      (distance): distance is number => distance !== undefined,
+    );
+    return connues.length > 0 ? Math.min(...connues) : undefined;
   }
 
   // Signalé si un site CASIAS est recensé dans le rayon seuil (ADR-0056)

@@ -1,6 +1,13 @@
 import React, { useState } from "react";
+import {
+  RAYON_ICPE_POLLUTION_METRES,
+  RAYON_ICPE_RISQUE_METRES,
+  SEUIL_CAVITES_METRES,
+} from "@mutafriches/shared-types";
 import type { EnrichissementOutputDto } from "@mutafriches/shared-types";
 import { DsfrAccordion } from "@shared/components/dsfr/DsfrAccordion";
+import { STATUT_API_RISQUE_LABELS, statutApiRisque } from "../../utils/diagnostic-risques.utils";
+import type { StatutApiRisque } from "../../utils/diagnostic-risques.utils";
 
 // TODO: supprimer après analyse
 
@@ -13,11 +20,11 @@ const GEORISQUES_APIS = [
   { key: "catnat", label: "CATNAT (Catastrophes Naturelles)", exploite: null },
   { key: "zonageSismique", label: "Zonage sismique", exploite: null },
   { key: "mvt", label: "MVT (Mouvements de Terrain)", exploite: null },
-  { key: "tri", label: "TRI (Territoires à Risques d'Inondation)", exploite: null },
+  { key: "tri", label: "TRI (Territoires à Risques d'Inondation)", exploite: "naturel" },
   { key: "triZonage", label: "TRI Zonage", exploite: null },
-  { key: "azi", label: "AZI (Atlas Zones Inondables)", exploite: null },
-  { key: "papi", label: "PAPI (Programmes Prévention Inondations)", exploite: null },
-  { key: "ppr", label: "PPR (Plans de Prévention des Risques)", exploite: null },
+  { key: "azi", label: "AZI (Atlas Zones Inondables)", exploite: "naturel" },
+  { key: "papi", label: "PAPI (Programmes Prévention Inondations)", exploite: "naturel" },
+  { key: "ppr", label: "PPR (Plans de Prévention des Risques)", exploite: "naturel" },
   { key: "old", label: "OLD (Obligations Débroussaillement)", exploite: null },
 ] as const;
 
@@ -43,6 +50,7 @@ function getApiSummary(key: string, data: Record<string, unknown>): string {
       const parts = [`${n ?? 0} cavité(s)`];
       if (dist != null) parts.push(`plus proche : ${Math.round(dist)} m`);
       if (types?.length) parts.push(`types : ${types.join(", ")}`);
+      if (n) parts.push(`règle : ${SEUIL_CAVITES_METRES} m`);
       return parts.join(" | ");
     }
     case "sis": {
@@ -55,10 +63,23 @@ function getApiSummary(key: string, data: Record<string, unknown>): string {
       const dist = data.distancePlusProche as number | undefined;
       const seveso = data.presenceSeveso as boolean | undefined;
       const pn = data.presencePrioriteNationale as boolean | undefined;
-      const parts = [`${n ?? 0} ICPE`];
+      const classees = data.distancesParCategorie as Record<string, number> | undefined;
+      const parts = [`${n ?? 0} fiche(s)`];
       if (dist != null) parts.push(`plus proche : ${Math.round(dist)} m`);
+      if (classees?.enExploitation != null) {
+        parts.push(`en exploitation : ${Math.round(classees.enExploitation)} m`);
+      }
+      if (classees?.fermee != null) parts.push(`fermée : ${Math.round(classees.fermee)} m`);
+      if (classees?.etatNonRenseigne != null) {
+        parts.push(`état non renseigné : ${Math.round(classees.etatNonRenseigne)} m`);
+      }
       if (seveso) parts.push("SEVESO");
       if (pn) parts.push("Priorité nationale");
+      if (n) {
+        parts.push(
+          `règle : ${RAYON_ICPE_RISQUE_METRES} m (risque), ${RAYON_ICPE_POLLUTION_METRES} m (pollution)`,
+        );
+      }
       return parts.join(" | ");
     }
     case "catnat": {
@@ -128,15 +149,12 @@ function getApiSummary(key: string, data: Record<string, unknown>): string {
   }
 }
 
-/**
- * Retourne true si l'API a des résultats significatifs (exposition/présence)
- */
-function hasExposition(data: Record<string, unknown>): boolean {
-  if ("exposition" in data) return data.exposition === true;
-  if ("presenceSis" in data) return data.presenceSis === true;
-  if ("presenceIcpe" in data) return data.presenceIcpe === true;
-  return false;
-}
+const STATUT_BADGE_CLASSES: Record<StatutApiRisque, string> = {
+  expose: "fr-badge--warning",
+  pollution: "fr-badge--warning",
+  "hors-regle": "fr-badge--info",
+  ok: "fr-badge--success",
+};
 
 export const DiagnosticRisquesSection: React.FC<DiagnosticRisquesSectionProps> = ({
   enrichmentData,
@@ -252,7 +270,8 @@ export const DiagnosticRisquesSection: React.FC<DiagnosticRisquesSectionProps> =
           {GEORISQUES_APIS.map(({ key, label, exploite }) => {
             const apiData = risques[key] as Record<string, unknown> | undefined;
             const isExpanded = expandedApis.has(key);
-            const expo = apiData ? hasExposition(apiData) : false;
+            const statut = apiData ? statutApiRisque(key, apiData) : "ok";
+            const expo = statut === "expose" || statut === "pollution";
 
             return (
               <React.Fragment key={key}>
@@ -273,10 +292,8 @@ export const DiagnosticRisquesSection: React.FC<DiagnosticRisquesSectionProps> =
                   </td>
                   <td>
                     {apiData ? (
-                      <span
-                        className={`fr-badge fr-badge--sm ${expo ? "fr-badge--warning" : "fr-badge--success"}`}
-                      >
-                        {expo ? "Exposé" : "OK"}
+                      <span className={`fr-badge fr-badge--sm ${STATUT_BADGE_CLASSES[statut]}`}>
+                        {STATUT_API_RISQUE_LABELS[statut]}
                       </span>
                     ) : (
                       <span className="fr-badge fr-badge--sm fr-badge--error">Échec</span>
