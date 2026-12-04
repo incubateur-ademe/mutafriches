@@ -26,9 +26,9 @@ C'est la nuance qui change l'interprétation de toutes les stats de récurrence.
 | | **Session** | **Utilisateur (visiteur)** |
 |---|---|---|
 | Représente | Une visite / période d'activité continue | Une personne, à travers le temps |
-| Durée de vie | Éphémère : régénérée à chaque chargement de l'app (un F5 = nouvelle session) | Persistante : survit aux rechargements et aux visites |
+| Durée de vie | Éphémère : régénérée à chaque chargement de l'app (un F5 = nouvelle session) | Persistante : survit aux rechargements et aux visites, renouvelée 13 mois après sa création |
 | Stockage | En mémoire, non persisté | `localStorage` du navigateur |
-| Source dans le code | `generateSessionId()` → `session-${Date.now()}-${random}` | `getOrCreateVisitorId()` → UUID persisté sous la clé `mutafriches_visitor_id` |
+| Source dans le code | `generateSessionId()` → `session-${Date.now()}-${random}` | `getOrCreateVisitorId()` → UUID persisté sous la clé `mutafriches_visitor_id`, daté sous `mutafriches_visitor_id_cree_le` |
 
 Conséquence : mesurer la récurrence **par session** sous-estime le nombre de personnes réellement récurrentes — une même personne qui revient compte comme plusieurs sessions.
 
@@ -48,9 +48,23 @@ Sans login, l'égalité « 1 identifiant = 1 personne » casse dans ces cas :
 - **Multi-navigateurs** (Chrome / Firefox ne partagent pas le `localStorage`).
 - **Navigation privée** → identifiant éphémère ou bloqué (repli en mémoire).
 - **Vidage du cache / suppression des données du site** → nouvel identifiant.
+- **Renouvellement au bout de 13 mois** → nouvel identifiant (voir « Durées de vie et purge »).
 - **Iframe (Bénéfriches)** : `localStorage` par-origine — OK car servie depuis le domaine Mutafriches, mais certains navigateurs restreignent le storage tiers en cross-site.
 
 En résumé : `visitor_id` transforme « par visite » en « par navigateur » — bien meilleur que la session, mais toujours une sous-estimation par rapport à « par personne ». Seul un compte authentifié supprime cette marge d'erreur.
+
+## Durées de vie et purge de l'identifiant visiteur
+
+Plafonds CNIL de la mesure d'audience exemptée de consentement ([ADR-0057](./adr/0057-purge-identifiants-visiteurs-cron-github.md)) :
+
+- **Navigateur, 13 mois** : `getOrCreateVisitorId()` remplace l'identifiant 13 mois après sa création, jamais prolongé par une visite. Un identifiant antérieur à cette règle (sans date) est daté du 2026-06-24 : tous seront renouvelés au plus tard le 2027-07-24.
+- **Base, 25 mois** : le workflow `purge-identifiants-visiteurs.yml` appelle chaque jour `POST /api/conservation/identifiants-visiteurs/purge`, qui passe à NULL `evenements_utilisateur.visitor_id` et `evaluations.utilisateur_id` au-delà de `DUREE_CONSERVATION_VISITEUR_MOIS` (25 par défaut et au plus). Les lignes restent.
+
+Conséquences pour l'analyse :
+
+- Une même personne ne se suit pas au-delà de 13 mois : après renouvellement, elle compte comme un nouveau visiteur. Mesurer la récurrence sur une fenêtre de 12 mois au plus.
+- Sur les lignes de plus de 25 mois, `visitor_id` et `utilisateur_id` sont NULL : un `COUNT(DISTINCT visitor_id)` sur toute la période baisse mécaniquement à partir de fin juillet 2028 (premier identifiant du 2026-06-29).
+- Ne jamais compter les lignes `visitor_id IS NULL` comme un visiteur : avant juin 2026 l'identifiant n'existait pas, après 25 mois il est effacé.
 
 ## Événements de la page « Comprendre les analyses »
 
@@ -66,8 +80,8 @@ L'onglet « Définitions » étant ouvert par défaut, ses consultations se lise
 
 ## État de la mesure
 
-- **Provisoire (avant déploiement du `visitor_id`)** : la récurrence est mesurée par `session_id` (une visite). Les chiffres sont une **borne basse indicative**.
-- **Cible (après déploiement)** : récurrence mesurée par `visitor_id` (un navigateur), décompte des simulations via `COUNT(DISTINCT evaluation_id)`.
+- **Avant le 2026-06-29** : pas de `visitor_id`, la récurrence n'est mesurable que par `session_id` (une visite). Les chiffres sont une **borne basse indicative**.
+- **Depuis le 2026-06-29** : récurrence mesurée par `visitor_id` (un navigateur), sur une fenêtre de 12 mois au plus, décompte des simulations via `COUNT(DISTINCT evaluation_id)`.
 
 Détails de la décision et du périmètre technique : voir [ADR-0018](./adr/0018-identifiant-visiteur-anonyme-persistant.md).
 
@@ -106,9 +120,9 @@ GROUP BY provenance
 ORDER BY nb_utilisateurs_recurrents DESC;
 ```
 
-### Version cible (par visiteur, après déploiement)
+### Version par visiteur (depuis le 2026-06-29)
 
-Remplacer `session_id` par `visitor_id` et `COUNT(*)` par `COUNT(DISTINCT evaluation_id)`.
+Remplacer `session_id` par `visitor_id`, `COUNT(*)` par `COUNT(DISTINCT evaluation_id)`, et borner `date_creation` à 12 mois au plus (identifiant renouvelé au bout de 13 mois).
 
 > Note Metabase/PostgreSQL : ne pas nommer un CTE `analyse` (`ANALYSE` est un mot réservé). Préférer `jsonb_exists(...)` à l'opérateur `?` (interprété comme un placeholder JDBC).
 

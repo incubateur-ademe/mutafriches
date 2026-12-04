@@ -368,11 +368,14 @@ Format d'une entrée :
 - **Préalable** : vérifier si l'addon expose une CA (`SCALINGO_POSTGRESQL_URL` + `sslrootcert`) et
   épingler le certificat
 
-### Purge des données au-delà de la durée de conservation
+### Opposition à la mesure d'audience
 
-- **Origine** : ADR-0018, politique de confidentialité
-- **Écarté parce que** : durée de 36 mois annoncée « provisoire », aucune purge implémentée
-- **Préalable** : arbitrer la durée de conservation
+- **Origine** : ADR-0057 (durées de 13 et 25 mois alignées sur la CNIL)
+- **Écarté parce que** : la purge couvre les durées, pas les autres conditions de l'exemption
+  de consentement ; effacer les données de site ne fait que créer un nouvel identifiant
+- **Préalable** : confirmer avec le DPO de l'ADEME si un mécanisme d'opposition est requis ; le
+  cas échéant, un lien dans la politique de confidentialité qui pose un marqueur en
+  `localStorage` et coupe `visitorId` des événements et des évaluations
 
 ## Ménage
 
