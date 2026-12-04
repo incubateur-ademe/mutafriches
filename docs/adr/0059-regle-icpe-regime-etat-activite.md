@@ -1,4 +1,4 @@
-# ADR-0059 : Règle ICPE par régime et état d'activité, rayon d'essai hors production
+# ADR-0059 : Règle ICPE par régime et état d'activité, un rayon par usage
 
 **Date** : 2026-12-03
 **Statut** : Accepté
@@ -38,43 +38,39 @@ Deux défauts de l'adapter s'ajoutaient :
 
 ## Décision
 
-> Seules les installations soumises à **autorisation** ou à **enregistrement** comptent, à 500 m au plus du centroïde. En exploitation, elles déclenchent le risque technologique et la pré-sélection pollution ; en fin d'exploitation ou d'état non renseigné, la pré-sélection pollution seulement.
+> Seules les installations soumises à **autorisation** ou à **enregistrement** comptent. En exploitation, elles déclenchent le risque technologique à **250 m au plus** du centroïde. En exploitation, en fin d'exploitation ou d'état non renseigné, elles déclenchent la pré-sélection pollution à **100 m au plus**.
 
 | `regime` | `etatActivite` | Risque technologique | Pré-sélection pollution |
 |----------|----------------|----------------------|-------------------------|
-| Autorisation, Enregistrement | « En exploitation avec titre », « En exploitation sans titre » | Oui | Oui |
-| Autorisation, Enregistrement | « En fin d'exploitation » | Non | Oui |
-| Autorisation, Enregistrement | non renseigné | Non | Oui |
+| Autorisation, Enregistrement | « En exploitation avec titre », « En exploitation sans titre » | Oui à 250 m au plus | Oui à 100 m au plus |
+| Autorisation, Enregistrement | « En fin d'exploitation » | Non | Oui à 100 m au plus |
+| Autorisation, Enregistrement | non renseigné | Non | Oui à 100 m au plus |
 | « Autres régimes », « Non ICPE », régime ou état non reconnu | — | Non | Non |
 
-Une installation fermée ne présente plus de risque d'exploitation, mais elle a pu polluer. Le SIS garde son rayon de 1 km dans les deux règles.
+Une installation fermée ne présente plus de risque d'exploitation, mais elle a pu polluer. Le risque d'exploitation porte plus loin qu'une pollution des sols, d'où deux rayons : celui de la pollution rejoint celui de CASIAS (100 m, ADR-0056). Le SIS garde son rayon de 1 km dans les deux règles.
 
-L'adapter ne porte aucune règle : il classe chaque fiche (`icpe.classification.ts`) et expose `distancesParCategorie`, la distance de l'installation la plus proche par catégorie (`enExploitation`, `fermee`, `etatNonRenseigne`). Chaque service applique son rayon et ses catégories. La lecture se fait en une page de 1 000 fiches, avec un avertissement si l'API en annonce davantage ; les Seveso se lisent sur leurs libellés.
+Les scores du critère ne changent pas : site à risque, très négatif pour l'habitat, les équipements publics, culturels et les locaux d'activité, positif pour l'industrie, la renaturation et le photovoltaïque ; neutre partout sinon.
+
+L'adapter ne porte aucune règle : il classe chaque fiche (`icpe.classification.ts`) et expose `distancesParCategorie`, la distance de l'installation la plus proche par catégorie (`enExploitation`, `fermee`, `etatNonRenseigne`). Chaque service applique son rayon (`RAYON_ICPE_RISQUE_METRES`, `RAYON_ICPE_POLLUTION_METRES`, shared-types) et ses catégories. La lecture se fait en une page de 1 000 fiches, avec un avertissement si l'API en annonce davantage ; les Seveso se lisent sur leurs libellés.
 
 **Pas de nouvelle version d'algorithme** : ni la matrice, ni les poids, ni les seuils ne changent, seule la donnée d'entrée d'un critère est corrigée (précédent : ADR-0047).
 
 ### Effet mesuré
 
-| | Avant | 100 m | **500 m (retenu)** | 1 000 m |
-|---|-------|-------|--------------------|---------|
-| Risque technologique | 67 % | 30 % | **43 %** | 64 % |
-| Pré-sélection pollution | 74,5 % | 49 % | **64,5 %** | 77,5 % |
+Part des 400 parcelles, selon le rayon appliqué à la nouvelle règle (**en gras**, le rayon retenu) :
 
-À 500 m, 96 parcelles sur 400 perdent le risque technologique et 40 la pré-sélection pollution ; aucune ne les gagne. Le reste tient aux autres sources : SIS à 1 km (29 %), CASIAS à 100 m (35 %), ADEME (2 %). Aucune parcelle n'est signalée du seul fait d'une installation d'état non renseigné.
+| | Avant | 100 m | 250 m | 500 m | 1 000 m |
+|---|-------|-------|-------|-------|---------|
+| Risque technologique | 67 % | 30 % | **34 %** | 43 % | 64 % |
+| Pré-sélection pollution | 74,5 % | **49 %** | 53 % | 64,5 % | 77,5 % |
 
-### Rayon d'essai, hors production
-
-Le rayon de 500 m est conservé faute d'arbitrage. Pour le comparer à 100 m et 1 000 m sur des sites connus, `POST /enrichissement` accepte `rayonIcpe=100|500|1000`, transmis par le panneau latéral « Réglages d'essai » de `/analyser`.
-
-- Lu en `staging` et en `development` seulement (`isReglagesDeTestAutorises`) ; ignoré en production et sans `NODE_ENV`. Le panneau suit la même bascule que le panneau de diagnostic.
-- `500` est la règle en vigueur : parcours normal. Un essai (100 ou 1 000 m) ne lit aucun cache et n'écrit rien (`enrichissements`, `sites`, `evaluations`, table attributaire) ; la réponse porte `rayonIcpeTest`, que `POST /evaluation/calculer` reconnaît pour ne rien enregistrer non plus.
-- Le réglage est provisoire : il se retire une fois le rayon arrêté (`docs/SUJETS-A-TRAITER.md`).
+133 parcelles sur 400 perdent le risque technologique et 101 la pré-sélection pollution ; aucune ne les gagne. Le reste tient aux autres sources : SIS à 1 km (29 %), CASIAS à 100 m (35 %), ADEME (2 %). Une installation en exploitation à 250 m au plus, hors SIS, classe 19 parcelles (5 %) ; une installation à 100 m au plus, sans autre source, en signale 4 (1 %). Aucune parcelle n'est signalée du seul fait d'une installation d'état non renseigné.
 
 ## Options envisagées
 
 ### Option A — autorisation ou enregistrement, selon l'état d'activité (retenue)
 
-- Avantages : le critère retrouve un sens (« une installation soumise à autorisation ou enregistrement fonctionne à proximité ») ; 24 points de sites en moins en risque technologique, 10 en moins en pré-sélection pollution ; règle lisible, en un tableau.
+- Avantages : le critère retrouve un sens (« une installation soumise à autorisation ou enregistrement fonctionne à proximité ») ; à rayon inchangé (500 m), 24 points de sites en moins en risque technologique, 10 en moins en pré-sélection pollution ; règle lisible, en un tableau.
 - Inconvénients : dépend de libellés que GéoRisques ne documente pas ; un libellé nouveau est écarté sans bruit.
 
 ### Option B — garder « Autres régimes » pour la pré-sélection pollution
@@ -82,28 +78,32 @@ Le rayon de 500 m est conservé faute d'arbitrage. Pour le comparer à 100 m et 
 - Avantages : couvrirait le régime de déclaration, si c'est bien ce que ce libellé recouvre.
 - Inconvénients : rien ne le confirme ; 36 % des parcelles ont une telle fiche à 500 m, la pré-sélection remonterait à 71 % (59 % pour le risque si on les y comptait aussi). Écartée, à rouvrir après confirmation de GéoRisques.
 
-### Option C — changer aussi le rayon
+### Option C — un rayon par usage, 250 m pour le risque et 100 m pour la pollution (retenue, avec A)
 
-- Avantages : 100 m ramène le risque technologique à 30 % des sites.
-- Inconvénients : le rayon relève d'un arbitrage produit, que la mesure seule ne tranche pas. Le réglage d'essai sert à le préparer.
+- Avantages : arbitrage de l'équipe produit ; 9 points de sites en moins en risque technologique et 15 en moins en pré-sélection pollution, par rapport à 500 m ; la pollution suit le rayon de CASIAS.
+- Inconvénients : deux seuils à expliquer ; une installation en exploitation entre 100 et 250 m classe le site à risque sans proposer « Oui » à la question sur la pollution.
 
 ### Option D — ne compter que les Seveso
 
 - Avantages : signal le plus fort.
 - Inconvénients : 22 parcelles sur 400 ont un établissement Seveso à 1 km ; le critère ne distinguerait presque plus rien.
 
+### Option E — un rayon unique de 500 m, réglable hors production pour le comparer à 100 m et 1 000 m
+
+- Avantages : l'équipe produit voit l'effet sur des sites qu'elle connaît avant de trancher.
+- Inconvénients : un paramètre de route, un marqueur dans la réponse, un parcours sans cache ni enregistrement et un panneau, tous à retirer ensuite. Développée puis retirée avant fusion : l'arbitrage est venu de la mesure.
+
 ## Conséquences
 
 ### Positives
 
 - La fiche la plus proche n'est plus manquée dans les secteurs denses, et `presenceSeveso` / `nombreSeveso` deviennent justes.
-- Une seule constante de rayon (`RAYON_ICPE_DEFAUT_METRES`, shared-types) pour les deux règles, là où deux seuils identiques vivaient dans deux services.
+- Les deux rayons vivent dans un même fichier de shared-types, là où deux seuils identiques étaient écrits en dur dans deux services.
 
 ### Négatives / Risques
 
-- L'ADR-0056 avait écarté un rayon réglable en staging (option E) : il revient ici, à la demande de l'équipe produit, avec une route, un marqueur et un panneau à retirer ensuite.
-- Une évaluation d'essai n'a pas d'`evaluationId` : elle ne se relit pas par `GET /evaluation/:id`, et les événements `evaluation_terminee` et d'export, qui l'exigent, ne sont pas émis pendant un essai.
-- **Géocodage par défaut** : à Marseille (`13205821D0023`), 127 des 137 fiches sont placées au même point, à 139 m de la parcelle. Une installation mal positionnée déclenche ou manque la règle, quel que soit le rayon.
+- Les distances partent du **centroïde** : sur un grand site, une installation proche de sa limite mais à plus de 250 m (ou 100 m) du centroïde n'est pas vue. Un rayon court accentue cet effet, déjà noté pour CASIAS (ADR-0056).
+- **Géocodage par défaut** : à Marseille (`13205821D0023`), 127 des 137 fiches sont placées au même point, à 139 m de la parcelle. Une installation mal positionnée déclenche ou manque la règle, d'autant plus que le rayon est court.
 - Les indices de mutabilité changent pour les sites qui perdent le critère, sans changement de version d'algorithme : deux évaluations d'un même site, avant et après, ne sont pas comparables sur ce critère.
 - Données brutes restituées aux intégrateurs (`risquesGeorisques.icpe`) : `plusProche`, `distancePlusProche`, `icpeProches` et `nombreIcpe` portent toujours sur toutes les fiches. S'y ajoutent `distancesParCategorie` (champ nouveau) et la correction des deux champs Seveso.
 
@@ -115,5 +115,5 @@ Aucune : les booléens sont recalculés à chaque enrichissement, les caches (24
 
 - Classement : `apps/api/src/enrichissement/adapters/georisques/icpe/icpe.classification.ts`
 - Règles : `services/risques-technologiques/risques-technologiques.calculator.ts`, `services/pollution/pollution-detection.service.ts`
-- Réglage d'essai : `enrichissement.controller.ts` (`lireOptionsDeTest`), `apps/ui/src/features/debug/components/RayonIcpePanel.tsx`
+- Rayons : `packages/shared-types/src/enrichissement/constants/rayon-icpe.constants.ts`
 - Documentation : `docs/enrichissement.md` (sections 6 et 7), ADR-0056, [API GéoRisques](https://www.georisques.gouv.fr/doc-api)

@@ -149,12 +149,6 @@ Format d'une entrée :
 - **Écarté parce que** : le cache de 30 jours et le groupement des appels ramènent la consommation à ~1 800 appels par mois pour les parcelles partenaires, mais ne protègent pas d'un afflux de parcelles neuves (premier passage = un appel pour ~10 groupes de bâtiments)
 - **Préalable** : surveiller `x-quota-remaining` (`scalingo --region osc-secnum-fr1 --app mutafriches run "curl -si …"`) ; si le volume de parcelles neuves approche 10 000 appels dans la fenêtre, demander une clé API sur `api-portail.bdnb.io` ou évaluer un import local `raw_*`
 
-### Rayon ICPE : arbitrer après les essais en staging, puis retirer le réglage
-
-- **Origine** : ADR-0059 (règle ICPE par régime et état d'activité)
-- **Écarté parce que** : le rayon de 500 m est conservé faute d'arbitrage ; la mesure donne 30 % de sites à risque technologique à 100 m, 43 % à 500 m et 64 % à 1 000 m, et l'équipe produit veut voir l'effet sur des sites qu'elle connaît. Le rayon du SIS reste à 1 km (décision prise, hors sujet)
-- **Préalable** : essais en staging avec le panneau « Réglages d'essai » de `/analyser` ; une fois le rayon arrêté, le porter dans `RAYON_ICPE_DEFAUT_METRES` et retirer le paramètre `rayonIcpe`, le champ `rayonIcpeTest`, `lireOptionsDeTest`, le court-circuit de `OrchestrateurService` et le panneau
-
 ### Régime de déclaration des installations classées (« Autres régimes »)
 
 - **Origine** : ADR-0059
