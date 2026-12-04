@@ -18,7 +18,7 @@ export const DEFINITIONS_CRITERES: Record<string, string> = {
   tauxLogementsVacants: "Part des logements vacants du parc privé dans la commune du site.",
   risqueRetraitGonflementArgile:
     "Niveau d'exposition du site à l'aléa retrait-gonflement des argiles.",
-  risqueCavitesSouterraines: "Présence d'une cavité souterraine recensée à moins de 1 km du site.",
+  risqueCavitesSouterraines: "Présence d'une cavité souterraine recensée à 500 m au plus du site.",
   risqueInondation:
     "Exposition du site au risque d'inondation : territoire à risque important, atlas des zones inondables, programme d'actions de prévention ou plan de prévention des risques.",
   presenceRisquesTechnologiques:
