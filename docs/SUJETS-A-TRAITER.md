@@ -98,6 +98,12 @@ Format d'une entrée :
 - **Écarté parce que** : refonte faite côté Metabase seulement ; `apps/api/src/stats/stats.service.ts` garde les anciennes définitions (ni filtre cache, ni filtre démo, parcelles multi-sites non dépliées)
 - **Préalable** : reprendre le périmètre commun du dashboard (`evaluation_source_id IS NULL`, hors `demo`/`mutafriches`, `unnest` des `site_id`)
 
+### Droit d'opposition à la mesure d'audience
+
+- **Origine** : ADR-0058 (Matomo sans cookie) ; la mesure interne par `visitor_id` (ADR-0057) n'en offre pas non plus
+- **Écarté parce que** : arbitrage en attente ; la politique de confidentialité n'indique que l'effacement des données du site
+- **Préalable** : décider s'il faut un lien d'opposition (module d'opt-out Matomo, et équivalent pour `visitor_id`) et où l'afficher
+
 ## Algorithme et enrichissement
 
 ### Réactivation de `distanceIte`
@@ -348,7 +354,8 @@ Format d'une entrée :
 ### Content-Security-Policy
 
 - **Origine** : la CSP posée par `helmet` se limite à `frame-ancestors` (ADR-0051)
-- **Écarté parce que** : l'UI charge des tiers (DSFR, tuiles IGN, Metabase, calendrier de rendez-vous, apicarto) : les
+- **Écarté parce que** : l'UI charge des tiers (DSFR, tuiles IGN, Metabase, calendrier de rendez-vous, apicarto, Matomo
+  `stats.beta.gouv.fr` en `script-src` et `connect-src`) : les
   autres directives écrites à l'aveugle cassent la carte ou les statistiques
 - **Préalable** : relever les origines chargées en production (onglet réseau sur `/analyser`,
   `/statistiques`, `/iframe`), passer d'abord par `Content-Security-Policy-Report-Only`

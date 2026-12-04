@@ -42,7 +42,7 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
         </li>
         <li>
           des <strong>données techniques</strong> liées à la navigation (type de navigateur,
-          journaux de connexion) ;
+          journaux de connexion, pages consultées, site d'où vous venez) ;
         </li>
         <li>
           votre <strong>adresse e-mail</strong>, uniquement si vous nous l'indiquez via une demande
@@ -98,6 +98,11 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
         statistiques de fréquentation.
       </p>
       <p>
+        Matomo conserve les données détaillées de navigation{" "}
+        <strong>{DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS} mois</strong> au plus. Au-delà, il
+        n'en garde que des statistiques agrégées, qui ne concernent plus aucun visiteur.
+      </p>
+      <p>
         Les adresses e-mail des demandes de contact sont conservées le temps nécessaire au
         traitement de la demande, puis archivées conformément aux délais légaux applicables. Les
         prénom, nom et adresse e-mail d'une déclaration d'utilisation sont conservés au plus{" "}
@@ -110,20 +115,39 @@ export const PolitiqueConfidentialitePage: React.FC = () => {
         Seules les personnes habilitées de l'équipe Mutafriches et de l'ADEME accèdent aux données,
         pour les finalités décrites ci-dessus. L'hébergement est assuré par Scalingo (France, Union
         européenne). Les prénoms, noms et adresses e-mail des déclarations d'utilisation sont
-        confiés à Brevo, sous-traitant chargé de l'envoi de nos e-mails. Aucune donnée n'est cédée à
-        des tiers à des fins commerciales ni transférée hors de l'Union européenne.
+        confiés à Brevo, sous-traitant chargé de l'envoi de nos e-mails. La mesure de fréquentation
+        est réalisée avec Matomo, logiciel libre, sur l'instance du programme beta.gouv.fr de la
+        Direction interministérielle du numérique (DINUM). Aucune donnée n'est cédée à des tiers à
+        des fins commerciales ni transférée hors de l'Union européenne.
       </p>
 
       <h2 className="fr-h5">7. Cookies et traceurs</h2>
       <p>
-        Mutafriches n'utilise <strong>aucun cookie publicitaire ni traceur tiers</strong>. Pour
-        mesurer sa fréquentation, et pour son seul usage, le service stocke dans votre navigateur
-        l'identifiant visiteur (clé <code>{STORAGE_KEYS.VISITOR_ID}</code>) et sa date de création
-        (clé <code>{STORAGE_KEYS.VISITOR_ID_CREE_LE}</code>). Leurs durées, de{" "}
-        {DUREE_VIE_IDENTIFIANT_VISITEUR_MOIS} mois dans le navigateur et de{" "}
-        {DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS} mois dans notre base, suivent les
-        recommandations de la CNIL pour la mesure d'audience. Vous pouvez les supprimer à tout
-        moment en effaçant les données de site de votre navigateur.
+        Mutafriches n'utilise <strong>aucun cookie de mesure d'audience</strong> ni aucun traceur
+        publicitaire. Sa fréquentation est mesurée de deux façons, pour son seul usage :
+      </p>
+      <ul>
+        <li>
+          le service stocke dans votre navigateur l'identifiant visiteur (clé{" "}
+          <code>{STORAGE_KEYS.VISITOR_ID}</code>) et sa date de création (clé{" "}
+          <code>{STORAGE_KEYS.VISITOR_ID_CREE_LE}</code>), pour suivre l'usage de l'analyse de
+          friches. Vous pouvez les supprimer à tout moment en effaçant les données de site de votre
+          navigateur ;
+        </li>
+        <li>
+          l'outil <strong>Matomo</strong>, configuré sans cookie, compte les pages consultées, le
+          site d'où vous venez, le type d'appareil et une localisation approximative. Rien n'est
+          stocké dans votre navigateur et votre adresse IP est tronquée avant tout enregistrement.
+          Matomo n'est pas activé quand Mutafriches est affiché dans le site d'un partenaire.
+        </li>
+      </ul>
+      <p>
+        Ces deux mesures ne sont pas recoupées entre elles ni avec d'autres traitements, et ne vous
+        suivent pas sur d'autres sites. Leurs durées ({DUREE_VIE_IDENTIFIANT_VISITEUR_MOIS} mois
+        pour l'identifiant visiteur dans votre navigateur,{" "}
+        {DUREE_CONSERVATION_IDENTIFIANT_VISITEUR_MOIS} mois au plus pour les données collectées)
+        suivent les recommandations de la CNIL pour la mesure d'audience exemptée de consentement :
+        aucun accord ne vous est donc demandé.
       </p>
 
       <h2 className="fr-h5">8. Vos droits</h2>

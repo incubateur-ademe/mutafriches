@@ -2,6 +2,50 @@
 
 > Comment Mutafriches mesure l'usage (événements, sessions, utilisateurs) et comment interpréter les statistiques côté Metabase.
 
+## Deux mesures, deux usages
+
+**Les événements sont gérés dans Metabase. Matomo ne sert, pour l'instant, qu'au trafic et aux
+éléments de base** ([ADR-0058](./adr/0058-mesure-audience-matomo-sans-cookie.md)). Un nouvel
+événement s'ajoute à `TypeEvenement` et passe par `useEventTracking` : jamais par Matomo.
+
+| Indicateur | Où le lire |
+|---|---|
+| Parcours d'analyse étape par étape, simulations abouties, interactions (export, détail d'un usage, modale de contact…) | Metabase (`evenements_utilisateur`, `evaluations`) |
+| Utilisateurs récurrents, provenance standalone / iframe / partenaire / API | Metabase (`visitor_id`, `integrateur`) |
+| Visites, pages vues, pages d'entrée et de sortie | Matomo → Comportement |
+| Sites d'où viennent les visiteurs, moteurs de recherche, campagnes `mtm_*` | Matomo → Acquisition |
+| Appareils, navigateurs, pays et villes | Matomo → Visiteurs |
+| Entonnoir par page du parcours (`/analyser` → `/resultats`) | Matomo → Objectifs → Entonnoirs (sur les URL) |
+
+### Matomo : ce qui est envoyé
+
+- **Instance** : `stats.beta.gouv.fr`, site de production seulement. Sans `VITE_MATOMO_URL` et
+  `VITE_MATOMO_SITE_ID`, rien ne part : la preprod et les review apps n'en ont pas.
+- **Sans cookie** (`disableCookies`) : les visiteurs uniques sont regroupés sur 24 h, donc
+  approximatifs. La récurrence se lit dans Metabase.
+- **Une page vue par changement de route**, plus les liens sortants et téléchargements. Aucun
+  événement, aucune dimension personnalisée.
+- **URL filtrée** (`construireUrlSuivie`) : chemin, plus `onglet`, `vue` et les paramètres de
+  campagne `mtm_*` / `pk_*`. `callbackUrl`, `integrator`, `source` et `ref` ne partent pas : les
+  liens de campagne lus par Matomo utilisent `mtm_campaign`, ceux lus par Metabase `source` / `ref`.
+- **Rien dans une iframe** : le trafic Bénéfriches ne se lit que dans Metabase.
+- **Jamais de recoupement** : ni `visitor_id`, ni `session_id`, ni identifiant d'évaluation vers
+  Matomo (condition de l'exemption de consentement).
+- Les chiffres Matomo sont des minorants : une partie des visiteurs bloque `stats.beta.gouv.fr`.
+- Toutes les pages ont le titre « Mutafriches » : lire les rapports par URL, pas par titre.
+
+### Matomo : configuration hors code
+
+- **Variables** (UI, figées au build : redéployer après un changement) : `VITE_MATOMO_URL`
+  (`https://stats.beta.gouv.fr`), `VITE_MATOMO_SITE_ID`, et `VITE_DEBUG_MATOMO=true` en local pour
+  voir les pages vues en console (`[Mutafriches matomo]`) sans rien envoyer.
+- **Entonnoir** : Objectifs → Entonnoirs, mode non strict, étapes « URL de la page commence par »
+  `/analyser`, `/enrichissement`, `/qualification/site`, `/qualification/environnement`,
+  `/qualification/risques`, `/resultats`. La page partenaire (`/partenaires/<slug>`) n'a pas ces
+  étapes : elle ne passe pas par la qualification.
+- **Instance** : l'exemption de consentement suppose l'adresse IP tronquée sur 2 octets et les
+  données brutes supprimées au-delà de 25 mois (Administration → Confidentialité).
+
 ## Modèle de données
 
 Les événements utilisateur sont stockés dans la table `evenements_utilisateur` (schéma : `apps/api/src/shared/database/schemas/evenements.schema.ts`). Champs utiles pour l'analyse :
