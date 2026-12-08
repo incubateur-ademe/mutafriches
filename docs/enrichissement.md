@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquement les données d'une parcelle cadastrale en interrogeant une dizaine d'**APIs publiques externes** (dont GéoRisques, dont 14 endpoints sont appelés) et **11 bases locales** (9 PostGIS spatiales + les référentiels communaux LOVAC et zonage ABC), importées au déploiement (ADR-0050). La liste fait foi dans « Bases Locales » ci-dessous.
+Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquement les données d'une parcelle cadastrale en interrogeant une dizaine d'**APIs publiques externes** (dont GéoRisques, dont 16 endpoints sont appelés) et **11 bases locales** (9 PostGIS spatiales + les référentiels communaux LOVAC et zonage ABC), importées au déploiement (ADR-0050). La liste fait foi dans « Bases Locales » ci-dessous.
 
 **Endpoint** : `POST /enrichissement`
 **Entrée** : Identifiant(s) cadastral(s) — mono-parcelle ou multi-parcelle (1 à 60 parcelles via l'API, 20 sur la carte)
@@ -383,7 +383,7 @@ RAYON_RECHERCHE_COMMERCES_M = 500  // 500m (distance de marche standard)
 | **GeoRisques TRI** | `georisques.gouv.fr` | Territoires à Risque Important d'inondation |
 | **GeoRisques AZI** | `georisques.gouv.fr` | Atlas des Zones Inondables |
 | **GeoRisques PAPI** | `georisques.gouv.fr` | Programmes d'Actions de Prévention des Inondations |
-| **GeoRisques PPR** | `georisques.gouv.fr` | Plans de Prévention des Risques |
+| **GeoRisques PPR** | `georisques.gouv.fr` | Plans de Prévention des Risques naturels couvrant le site (`/gaspar/pprn`) |
 
 Les 6 APIs sont appelées en parallèle via `Promise.allSettled()`.
 
@@ -419,7 +419,7 @@ SEUIL_CAVITES_METRES = 500               // 500 m (shared-types)
    - **TRI** : Territoires à Risque Important d'inondation
    - **AZI** : Atlas des Zones Inondables
    - **PAPI** : Programmes d'Actions de Prévention des Inondations
-   - **PPR** : Plans de Prévention des Risques
+   - **PPR** : Plans de Prévention des Risques naturels couvrant le site et l'inondation (modèles `PPRN-I`, `PPRN-L`, `PPRN-Multi`, ADR-0060). Un PPR technologique, minier, incendie ou argiles ne compte pas
 2. Combinaison avec opérateur OU :
    - Si au moins une source indique une exposition → `RisqueInondation.OUI`
    - Sinon → `RisqueInondation.NON`
@@ -698,9 +698,9 @@ Fournir les données brutes GeoRisques pour intégrateurs avancés (ex: Benefric
 | **ICPE** | GeoRisques | Installations Classées |
 | **SIS** | GeoRisques | Secteurs Info Sols |
 | **MVT** | GeoRisques | Mouvements de Terrain |
-| **OLD** | GeoRisques | Obligations Légales Débroussaillement |
+| **OLD** | GeoRisques | Obligations Légales Débroussaillement (la route répond 404 hors zone d'obligation : absence, pas panne) |
 | **PAPI** | GeoRisques | Programmes Action Prévention Inondations |
-| **PPR** | GeoRisques | Plans de Prévention Risques |
+| **PPR** | GeoRisques | Plans de Prévention des Risques couvrant le site : naturels, technologiques et miniers (`/gaspar/pprn`, `/gaspar/pprt`, `/gaspar/pprm`, ADR-0060) |
 | **TRI** | GeoRisques | Territoires à Risque Important d'inondation |
 | **TRI Zonage** | GeoRisques | TRI avec zonage détaillé |
 | **AZI** | GeoRisques | Atlas des Zones Inondables |
@@ -968,7 +968,7 @@ GEORISQUES_RAYONS_DEFAUT = {
   ICPE: 1000,          // 1 km (max 10 km autorisé API)
   AZI: 1000,           // 1 km (max 10 km autorisé API)
   PAPI: 1000,          // 1 km (max 10 km autorisé API)
-  PPR: 1000            // 1 km (max 10 km autorisé API)
+  PPR: 0               // Recherche par point
 }
 ```
 
@@ -979,7 +979,7 @@ GEORISQUES_RAYONS_DEFAUT = {
 ### APIs externes
 
 Une dizaine d'APIs externes distinctes sont interrogées (GéoRisques compte pour 1 API mais
-expose 14 endpoints, appelés séparément).
+expose 16 endpoints, appelés séparément).
 
 | Domaine | API(s) externe(s) |
 |---------|-------------------|
@@ -990,7 +990,7 @@ expose 14 endpoints, appelés séparément).
 | Climat, QPV, saturation EnR, ZAE | *(aucune : référentiels locaux)* |
 | Zonages | API Carto Nature, API Carto GPU |
 | ENR | ZAER WFS Géoplateforme |
-| Risques, pollution | GéoRisques (1 API, 14 endpoints) |
+| Risques, pollution | GéoRisques (1 API, 16 endpoints) |
 
 ### Bases Locales (11)
 
@@ -1163,7 +1163,7 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 | Zonage ABC logement | Urbanisme | `zonageAbcLogement` | Zonage ABC (local) |
 | Risque RGA | Risques Naturels | `risqueRetraitGonflementArgile` | GeoRisques RGA |
 | Risque cavités | Risques Naturels | `risqueCavitesSouterraines` | GeoRisques Cavités |
-| Risque inondation | Risques Naturels | `risqueInondation` | GeoRisques TRI + AZI + PAPI + PPR |
+| Risque inondation | Risques Naturels | `risqueInondation` | GeoRisques TRI + AZI + PAPI + PPR inondation |
 | Risques technologiques | Risques Techno | `presenceRisquesTechnologiques` | GeoRisques SIS + ICPE |
 | Site pollué | Pollution | `siteReferencePollue` | ADEME + SIS + ICPE + CASIAS |
 | Zonage environnemental | Zonages | `zonageEnvironnemental` | API Carto Nature |
@@ -1203,9 +1203,10 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 - **Documentation** : https://data.enedis.fr/
 - **Adapter** : `apps/api/src/enrichissement/adapters/enedis/`
 
-### GeoRisques (14 endpoints)
+### GeoRisques (16 endpoints, 14 sources)
 - **URL** : `https://georisques.gouv.fr/api`
 - **Utilisation** : Risques naturels/technologiques (RGA, SIS, ICPE, Cavités, CATNAT, MVT, OLD, PAPI, PPR, TRI, AZI, Zonage Sismique) et détection de pollution (CASIAS, hors des 13 APIs restituées brutes aux intégrateurs)
+- **Particularités** : la source PPR interroge trois routes, une par famille de plan (ADR-0060) ; `/old` répond 404 quand le point n'est soumis à aucune obligation
 - **Documentation** : https://georisques.gouv.fr/doc-api
 - **Adapter** : `apps/api/src/enrichissement/adapters/georisques/`
 

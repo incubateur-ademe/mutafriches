@@ -155,6 +155,18 @@ Format d'une entrée :
 - **Écarté parce que** : GéoRisques range sous « Autres régimes » des fiches sans état d'activité, dont vraisemblablement les installations soumises à déclaration ; aucune documentation de l'API ne le confirme. Elles sont écartées des deux règles
 - **Préalable** : confirmation du contenu d'« Autres régimes » auprès de GéoRisques, puis arbitrage produit : les garder pour la seule pré-sélection pollution remonterait la part de sites signalés (chiffre dans l'ADR-0059)
 
+### Effet du retour du PPR sur `risqueInondation`
+
+- **Origine** : ADR-0060
+- **Écarté parce que** : le PPR ne contribuait plus au critère depuis août 2026 au moins (route GéoRisques retirée) ; il y revient, limité aux plans couvrant l'inondation, sans que la part de sites qui repassent à « oui » ait été mesurée
+- **Préalable** : rejouer la règle sur un échantillon des parcelles analysées (méthode de l'ADR-0059) et comparer avec TRI, AZI et PAPI seuls
+
+### Source GéoRisques en échec comptée « non » dans les risques naturels
+
+- **Origine** : ADR-0060
+- **Écarté parce que** : hors périmètre du correctif. `RisquesNaturelsEnrichissementService` lit un appel TRI, AZI, PAPI ou PPR en échec comme « pas d'exposition » et range la source dans `sourcesUtilisees` ; `risqueInondation` vaut alors « non » au lieu de rester indéterminé, et compte dans la fiabilité. Les mêmes routes sont aussi appelées une seconde fois par `GeoRisquesOrchestrator` pour les données brutes
+- **Préalable** : décider de la valeur du critère quand une partie des quatre sources manque (sémantique `null` / `undefined`), puis mutualiser les appels entre les deux services
+
 ### Valeurs de zonage sans score dans la matrice
 
 - **Origine** : peuplement de la table attributaire (ADR-0053)
