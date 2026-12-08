@@ -24,7 +24,10 @@ export const GEORISQUES_ENDPOINTS = {
   ICPE: "/installations_classees",
   AZI: "/gaspar/azi",
   PAPI: "/gaspar/papi",
-  PPR: "/ppr",
+  // La route unique /ppr a été retirée : une route par famille de plan
+  PPRN: "/gaspar/pprn",
+  PPRT: "/gaspar/pprt",
+  PPRM: "/gaspar/pprm",
 } as const;
 
 /**
@@ -43,7 +46,7 @@ export const GEORISQUES_RAYONS_DEFAUT = {
   ICPE: 1000, // 1 km pour ICPE (max 10000m autorisé par l'API)
   AZI: 1000, // 1 km pour AZI (max 10000m autorisé par l'API)
   PAPI: 1000, // 1 km pour PAPI (max 10000m autorisé par l'API)
-  PPR: 1000, // 1 km pour PPR (max 10000m autorisé par l'API)
+  PPR: 0, // PPR ne nécessite pas de rayon (recherche par point dans le zonage réglementaire)
 } as const;
 
 /**

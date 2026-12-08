@@ -147,7 +147,6 @@ export class GeoRisquesOrchestrator {
       this.pprService.getPpr({
         latitude: coordonnees.latitude,
         longitude: coordonnees.longitude,
-        rayon: GEORISQUES_RAYONS_DEFAUT.PPR,
       }),
     ]);
 

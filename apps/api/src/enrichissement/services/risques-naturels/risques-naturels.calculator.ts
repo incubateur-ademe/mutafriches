@@ -78,7 +78,7 @@ export class RisquesNaturelsCalculator {
    * @param tri - Présence dans un Territoire à Risques importants d'Inondation
    * @param azi - Présence dans un Atlas des Zones Inondables
    * @param papi - Présence d'un Programme d'Actions de Prévention des Inondations
-   * @param ppr - Présence d'un Plan de Prévention des Risques
+   * @param ppr - Site dans le zonage d'un Plan de Prévention des Risques couvrant l'inondation
    * @returns Risque inondation (OUI si au moins un est présent)
    */
   evaluerInondation(tri: boolean, azi: boolean, papi: boolean, ppr: boolean): RisqueInondation {

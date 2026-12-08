@@ -204,7 +204,8 @@ export const SOURCES_DONNEES: SourceDonnees[] = [
     champsRecuperes: [
       "Aléa retrait-gonflement des argiles (niveau d'exposition)",
       "Cavités souterraines à proximité (rayon 1 km)",
-      "Zones inondables : TRI, atlas des zones inondables (AZI), PAPI, PPR inondation",
+      "Zones inondables : TRI, atlas des zones inondables (AZI), PAPI, plan de prévention des " +
+        "risques naturels couvrant le site et l'inondation (PPR inondation, littoral ou multirisque)",
     ],
     traitementAlgo:
       "L'aléa argiles est ramené à trois niveaux (aucun, faible/moyen, fort). La présence de cavités et " +

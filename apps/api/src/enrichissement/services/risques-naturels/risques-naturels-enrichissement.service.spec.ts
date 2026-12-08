@@ -76,7 +76,10 @@ describe("RisquesNaturelsEnrichissementService", () => {
     triService.getTri.mockResolvedValue({ success: true, data: { exposition: false } });
     aziService.getAzi.mockResolvedValue({ success: true, data: { exposition: false } });
     papiService.getPapi.mockResolvedValue({ success: true, data: { exposition: false } });
-    pprService.getPpr.mockResolvedValue({ success: true, data: { exposition: false } });
+    pprService.getPpr.mockResolvedValue({
+      success: true,
+      data: { exposition: false, expositionInondation: false },
+    });
     calculator.evaluerInondation.mockReturnValue(RisqueInondation.NON);
   }
 
@@ -103,7 +106,10 @@ describe("RisquesNaturelsEnrichissementService", () => {
       triService.getTri.mockResolvedValue({ success: true, data: { exposition: true } });
       aziService.getAzi.mockResolvedValue({ success: true, data: { exposition: false } });
       papiService.getPapi.mockResolvedValue({ success: true, data: { exposition: false } });
-      pprService.getPpr.mockResolvedValue({ success: true, data: { exposition: false } });
+      pprService.getPpr.mockResolvedValue({
+        success: true,
+        data: { exposition: false, expositionInondation: false },
+      });
 
       calculator.transformRgaToRisque.mockReturnValue(RisqueRetraitGonflementArgile.FORT);
       calculator.transformCavitesToRisque.mockReturnValue(RisqueCavitesSouterraines.OUI);
@@ -301,7 +307,10 @@ describe("RisquesNaturelsEnrichissementService", () => {
       triService.getTri.mockResolvedValue({ success: true, data: { exposition: false } });
       aziService.getAzi.mockResolvedValue({ success: true, data: { exposition: true } });
       papiService.getPapi.mockResolvedValue({ success: true, data: { exposition: true } });
-      pprService.getPpr.mockResolvedValue({ success: true, data: { exposition: false } });
+      pprService.getPpr.mockResolvedValue({
+        success: true,
+        data: { exposition: false, expositionInondation: false },
+      });
 
       calculator.transformRgaToRisque.mockReturnValue(RisqueRetraitGonflementArgile.AUCUN);
       calculator.transformCavitesToRisque.mockReturnValue(RisqueCavitesSouterraines.NON);
@@ -314,6 +323,41 @@ describe("RisquesNaturelsEnrichissementService", () => {
       expect(calculator.evaluerInondation).toHaveBeenCalledWith(false, true, true, false);
       expect(site.risqueInondation).toBe(RisqueInondation.OUI);
       expect(result.success).toBe(true);
+    });
+
+    it("ne retient du PPR que l'exposition inondation des plans naturels", async () => {
+      const site = createSiteAvecCoordonnees();
+
+      rgaService.getRga.mockResolvedValue({ success: true, data: { alea: "Nul" } });
+      cavitesService.getCavites.mockResolvedValue({
+        success: true,
+        data: { exposition: false, nombreCavites: 0 },
+      });
+      mockInondationDefaut();
+      // Site dans un PPR technologique ou mouvement de terrain : exposé, mais pas à l'inondation
+      pprService.getPpr.mockResolvedValue({
+        success: true,
+        data: { exposition: true, expositionInondation: false },
+      });
+      calculator.transformRgaToRisque.mockReturnValue(RisqueRetraitGonflementArgile.AUCUN);
+      calculator.transformCavitesToRisque.mockReturnValue(RisqueCavitesSouterraines.NON);
+      calculator.evaluerInondation.mockReturnValue(RisqueInondation.NON);
+
+      await service.enrichir(site);
+
+      expect(pprService.getPpr).toHaveBeenCalledWith(
+        expect.objectContaining({ familles: ["naturel"] }),
+      );
+      expect(calculator.evaluerInondation).toHaveBeenCalledWith(false, false, false, false);
+
+      pprService.getPpr.mockResolvedValue({
+        success: true,
+        data: { exposition: true, expositionInondation: true },
+      });
+
+      await service.enrichir(site);
+
+      expect(calculator.evaluerInondation).toHaveBeenLastCalledWith(false, false, false, true);
     });
   });
 });
