@@ -5,11 +5,12 @@
  * avec l'URL légère utilisée pour le health-check journalier (cron GitHub Actions).
  *
  * Politique de scoring (cf api-monitoring.service.ts) :
- * - status HTTP 2xx ou 4xx + temps < 2000 ms → "up"
- *   (les 4xx indiquent que le serveur répond, donc l'API tourne ; ils sont attendus
- *    sur des endpoints qui exigent des paramètres précis qu'on ne fournit pas ici)
- * - status HTTP 2xx ou 4xx + temps ≥ 2000 ms → "slow"
- * - status HTTP 5xx, timeout ou erreur réseau → "down"
+ * - status HTTP 2xx + temps < 2000 ms → "up"
+ * - status HTTP 2xx + temps ≥ 2000 ms → "slow"
+ * - status HTTP 4xx ou 5xx, timeout ou erreur réseau → "down"
+ *
+ * Chaque sonde doit donc répondre 2xx quand la source fonctionne : choisir un point de test
+ * qui a un résultat si la route répond 404 faute de résultat (cas de /old).
  *
  * TODO (future PR) : ajouter un `contractSchema` par entrée pour vérifier la
  * structure de la réponse en plus du simple code HTTP (cf section
@@ -34,7 +35,11 @@ const APICARTO_BASE = "https://apicarto.ign.fr/api";
 const GEORISQUES_DOC = "https://www.georisques.gouv.fr/doc-api";
 
 // Point de référence pour les checks géographiques : centroïde de Paris (75056)
-const TEST_LATLON = "2.3522,48.8566";
+const TEST_LONGITUDE = 2.3522;
+const TEST_LATITUDE = 48.8566;
+const TEST_LATLON = `${TEST_LONGITUDE},${TEST_LATITUDE}`;
+// Point soumis à une obligation légale de débroussaillement (Langlade, Gard)
+const TEST_LATLON_OLD = "4.254,43.8";
 const TEST_INSEE = "75056";
 
 /**
@@ -47,8 +52,11 @@ function geoRisquesEntry(opts: {
   description: string;
   adapterFile: string;
   param: "latlon" | "code_insee";
+  /** Remplace la requête par défaut (route à paramètres ou point de test spécifiques) */
+  query?: string;
 }): ApiMonitoringEntry {
-  const queryParam = opts.param === "latlon" ? `latlon=${TEST_LATLON}` : `code_insee=${TEST_INSEE}`;
+  const queryParam =
+    opts.query ?? (opts.param === "latlon" ? `latlon=${TEST_LATLON}` : `code_insee=${TEST_INSEE}`);
   return {
     key: opts.key,
     name: opts.name,
@@ -162,6 +170,8 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     description: "Obligations légales de débroussaillement",
     adapterFile: "apps/api/src/enrichissement/adapters/georisques/old/old.service.ts",
     param: "latlon",
+    // /old répond 404 hors zone d'obligation : Paris n'en a pas, Langlade (30138) oui
+    query: `latlon=${TEST_LATLON_OLD}`,
   }),
   geoRisquesEntry({
     key: "georisques-sis",
@@ -206,10 +216,12 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
   geoRisquesEntry({
     key: "georisques-ppr",
     name: "GéoRisques — PPR",
-    endpoint: "/ppr",
-    description: "Plans de prévention des risques (naturels et technologiques)",
+    endpoint: "/gaspar/pprn",
+    description: "Plans de prévention des risques (naturels, technologiques et miniers)",
     adapterFile: "apps/api/src/enrichissement/adapters/georisques/ppr/ppr.service.ts",
-    param: "code_insee",
+    param: "latlon",
+    // Les routes /gaspar/ppr{n,t,m} partagent le même service : une seule est sondée
+    query: `longitude=${TEST_LONGITUDE}&latitude=${TEST_LATITUDE}`,
   }),
   {
     key: "apicarto-nature",
