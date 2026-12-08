@@ -3,13 +3,26 @@ import { getAppConfig } from "../../../../config";
 import { HttpService } from "@nestjs/axios";
 import { firstValueFrom } from "rxjs";
 import { ApiResponse } from "../../shared/api-response.types";
-import { OldApiResponse, OldResultNormalized, OldSearchParams } from "./old.types";
+import {
+  OldApiResponse,
+  OldReponseSansResultat,
+  OldResultNormalized,
+  OldSearchParams,
+} from "./old.types";
 import {
   GEORISQUES_API_BASE_URL,
   GEORISQUES_ENDPOINTS,
   GEORISQUES_SOURCES,
   GEORISQUES_TIMEOUT_MS,
 } from "../georisques.constants";
+
+function estReponseSansResultat(data: unknown): data is OldReponseSansResultat {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    (data as { response_code?: unknown }).response_code === 404
+  );
+}
 
 @Injectable()
 export class OldService {
@@ -33,11 +46,17 @@ export class OldService {
       this.logger.debug(`Appel API OLD: ${url}?latlon=${latlon}`);
 
       const response = await firstValueFrom(
-        this.httpService.get<OldApiResponse>(url, {
+        this.httpService.get<OldApiResponse | OldReponseSansResultat>(url, {
           params: { latlon },
           timeout: GEORISQUES_TIMEOUT_MS,
+          validateStatus: (status: number) => (status >= 200 && status < 300) || status === 404,
         }),
       );
+
+      // /old répond 404 hors zone d'obligation : seul un 404 sans cette enveloppe est une panne
+      if (response.status === 404 && !estReponseSansResultat(response.data)) {
+        throw new Error("Route OLD introuvable (HTTP 404)");
+      }
 
       const data = response.data;
 
