@@ -665,8 +665,8 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 ### Identifiants cadastraux
 
 - Les identifiants Corse utilisent `2A` / `2B` au lieu de `20` dans le code département
-- Les DOM-TOM ont des formats spécifiques (3 chiffres département : `971`, `972`, etc.)
-- Le format complet fait 14 caractères : `DDDCCCSSNNNNPP` (département, commune, section, numéro, parcelle)
+- Le format complet fait 14 caractères : `IIIIIPPPSSNNNN` (code INSEE sur 5, préfixe sur 3, section sur 2, numéro sur 4) ; 13 quand la section d'une lettre n'est pas préfixée d'un zéro
+- Le code INSEE occupe **toujours les 5 premiers caractères**, outre-mer compris : l'IGN code La Réunion `97` + `416` (`97416000EL0140`), jamais `974` + `16`. Lire le département sur 3 caractères a fait échouer toutes les parcelles d'outre-mer de novembre 2025 à décembre 2026 (code INSEE `974160` refusé par l'IGN)
 - TOUJOURS valider le format avant d'appeler les APIs cadastrales
 
 ### Quota BDNB : 10 000 appels par mois et par IP sortante
