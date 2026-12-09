@@ -691,6 +691,44 @@ describe("EnrichissementService", () => {
       );
     });
   });
+
+  describe("enrichirSansTrace", () => {
+    const identifiantTest = "29232000AB0123";
+
+    it("rejoue les services sans lire le cache ni rien écrire", async () => {
+      enrichissementRepository.findValidCache.mockResolvedValue({
+        id: "cached-id-123",
+        donnees: createMockCachedEnrichissement(),
+      });
+      const site = createMockSite();
+      setupAllMocksSuccess(site, {
+        cadastreEnrichissement,
+        energieEnrichissement,
+        transportEnrichissement,
+        urbanismeEnrichissement,
+        risquesNaturelsEnrichissement,
+        risquesTechnologiquesEnrichissement,
+        georisquesEnrichissement,
+        zonageOrchestrator,
+        reseauChaleurEnrichissement,
+      });
+
+      const result = await service.enrichirSansTrace(identifiantTest);
+
+      expect(result.identifiantParcelle).toBe(site.identifiantParcelle);
+      expect(cadastreEnrichissement.enrichir).toHaveBeenCalledWith(identifiantTest);
+      expect(enrichissementRepository.findValidCache).not.toHaveBeenCalled();
+      expect(enrichissementRepository.save).not.toHaveBeenCalled();
+      expect(attributaireService.rafraichirEnArrierePlan).not.toHaveBeenCalled();
+    });
+
+    it("ne journalise pas non plus un échec", async () => {
+      cadastreEnrichissement.enrichir.mockRejectedValue(new Error("Service indisponible"));
+
+      await expect(service.enrichirSansTrace(identifiantTest)).rejects.toThrow();
+      expect(enrichissementRepository.save).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // Helpers

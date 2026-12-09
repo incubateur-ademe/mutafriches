@@ -84,13 +84,34 @@ export class EnrichissementService {
     integrateur?: string,
     acceptDegradedCache: boolean = false,
   ): Promise<EnrichissementOutputDto> {
+    return this.enrichirParcelle(
+      identifiantParcelle,
+      sourceUtilisation,
+      integrateur,
+      acceptDegradedCache,
+      true,
+    );
+  }
+
+  // Rejoue les vrais adapters sans lire le cache ni rien journaliser : ni `enrichissements`, ni
+  // table attributaire (sites témoins, ADR-0064)
+  async enrichirSansTrace(identifiantParcelle: string): Promise<EnrichissementOutputDto> {
+    return this.enrichirParcelle(identifiantParcelle, undefined, undefined, false, false);
+  }
+
+  private async enrichirParcelle(
+    identifiantParcelle: string,
+    sourceUtilisation: string | undefined,
+    integrateur: string | undefined,
+    acceptDegradedCache: boolean,
+    tracer: boolean,
+  ): Promise<EnrichissementOutputDto> {
     const startTime = Date.now();
 
     // 0. VERIFIER LE CACHE
-    const cached = await this.enrichissementRepository.findValidCache(
-      identifiantParcelle,
-      acceptDegradedCache,
-    );
+    const cached = tracer
+      ? await this.enrichissementRepository.findValidCache(identifiantParcelle, acceptDegradedCache)
+      : null;
     if (cached) {
       this.logger.log(`Cache enrichissement hit pour ${identifiantParcelle}, source: ${cached.id}`);
 
@@ -343,24 +364,28 @@ export class EnrichissementService {
       this.logger.error(`Erreur enrichissement ${identifiantParcelle}:`, messageErreur);
 
       // Logger l'échec de manière non-bloquante
-      this.saveEnrichissement(
-        identifiantParcelle,
-        undefined,
-        undefined,
-        statut,
-        undefined,
-        messageErreur,
-        codeErreur,
-        sourcesUtilisees,
-        sourcesEchouees,
-        Date.now() - startTime,
-        sourceUtilisation,
-        integrateur,
-      );
+      if (tracer) {
+        this.saveEnrichissement(
+          identifiantParcelle,
+          undefined,
+          undefined,
+          statut,
+          undefined,
+          messageErreur,
+          codeErreur,
+          sourcesUtilisees,
+          sourcesEchouees,
+          Date.now() - startTime,
+          sourceUtilisation,
+          integrateur,
+        );
+      }
 
       // Relancer l'erreur pour le contrôleur
       throw error;
     }
+
+    if (!tracer) return result;
 
     // Logger le succès ou partiel de manière non-bloquante
     this.saveEnrichissement(
