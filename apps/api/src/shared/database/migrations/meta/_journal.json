@@ -302,6 +302,13 @@
       "when": 1795163481886,
       "tag": "0042_integrateurs",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796398299870,
+      "tag": "0043_evenements_page_vue_declaration",
+      "breakpoints": true
     }
   ]
 }

@@ -10,10 +10,12 @@ import {
 import { ROUTES } from "../../../shared/config/routes.config";
 import { integrateursService } from "../../../shared/services/api/api.integrateurs.service";
 import { ApiError } from "../../../shared/services/api/api.types";
+import { useEventTracking } from "../../../shared/hooks/useEventTracking";
 import {
   confirmationDeclaration,
   construireDeclaration,
   demandeUnDomaine,
+  estDeclarationEnregistree,
   LIBELLE_CONSENTEMENT_CONTACT,
   LIBELLE_DOMAINE,
   messageErreurDeclaration,
@@ -66,6 +68,7 @@ export function FormulaireDeclaration({
   onRendezVous,
 }: FormulaireDeclarationProps) {
   const prefixe = useId();
+  const { trackDeclarationIntegrateur } = useEventTracking();
   const [saisie, setSaisie] = useState<SaisieDeclaration>(SAISIE_VIDE);
   const [erreurs, setErreurs] = useState<ErreursDeclaration>({});
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
@@ -87,7 +90,11 @@ export function FormulaireDeclaration({
     setEnvoiEnCours(true);
     setErreurEnvoi(null);
     try {
-      setReponse(await integrateursService.declarer(construireDeclaration(canal, saisie)));
+      const reponseApi = await integrateursService.declarer(construireDeclaration(canal, saisie));
+      setReponse(reponseApi);
+      if (estDeclarationEnregistree(saisie, reponseApi)) {
+        void trackDeclarationIntegrateur(canal, reponseApi.dejaDeclare);
+      }
     } catch (error: unknown) {
       const erreurApi = error instanceof ApiError ? error : null;
       setErreurEnvoi(

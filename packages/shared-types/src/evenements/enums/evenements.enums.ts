@@ -45,6 +45,12 @@ export enum TypeEvenement {
   CONSULTATION_COMPRENDRE_ANALYSES = "consultation_comprendre_analyses",
   CONSULTATION_ONGLET_COMPRENDRE_ANALYSES = "consultation_onglet_comprendre_analyses",
   CLIC_LIEN_SOURCE_CRITERE = "clic_lien_source_critere",
+
+  // Page affichée, à l'arrivée puis à chaque changement de chemin (`donnees.page`)
+  PAGE_VUE = "page_vue",
+
+  // Déclaration d'utilisation envoyée depuis un formulaire du site (`donnees.canal`)
+  DECLARATION_INTEGRATEUR = "declaration_integrateur",
 }
 
 export enum ModeUtilisation {

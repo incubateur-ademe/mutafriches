@@ -3,6 +3,7 @@ import { CanalIntegrateur, StatutIntegrateur } from "@mutafriches/shared-types";
 import {
   confirmationDeclaration,
   construireDeclaration,
+  estDeclarationEnregistree,
   messageErreurDeclaration,
   SAISIE_VIDE,
   validerDeclaration,
@@ -153,6 +154,33 @@ describe("confirmationDeclaration", () => {
       dejaDeclare: true,
     });
     expect(confirmation.niveau).toBe("warning");
+  });
+});
+
+describe("estDeclarationEnregistree", () => {
+  const reponse = {
+    canal: CanalIntegrateur.API,
+    statut: StatutIntegrateur.ACTIF,
+    origine: "https://exemple.fr",
+    dejaDeclare: false,
+  };
+
+  it("compte une déclaration acceptée, même déjà connue ou en attente", () => {
+    expect(estDeclarationEnregistree(SAISIE, reponse)).toBe(true);
+    expect(estDeclarationEnregistree(SAISIE, { ...reponse, dejaDeclare: true })).toBe(true);
+    expect(
+      estDeclarationEnregistree(SAISIE, { ...reponse, statut: StatutIntegrateur.EN_ATTENTE }),
+    ).toBe(true);
+  });
+
+  it("écarte un robot : l'API lui répond sans rien enregistrer", () => {
+    expect(estDeclarationEnregistree({ ...SAISIE, telephone: "0102030405" }, reponse)).toBe(false);
+  });
+
+  it("écarte un domaine suspendu", () => {
+    expect(
+      estDeclarationEnregistree(SAISIE, { ...reponse, statut: StatutIntegrateur.REVOQUE }),
+    ).toBe(false);
   });
 });
 

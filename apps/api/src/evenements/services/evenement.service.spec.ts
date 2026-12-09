@@ -5,6 +5,7 @@ import {
   ModeUtilisation,
   ContexteEvenement,
   UsageType,
+  type EvenementDonnees,
 } from "@mutafriches/shared-types";
 import { EvenementService } from "./evenement.service";
 import { EvenementRepository } from "../repositories/evenement.repository";
@@ -412,6 +413,30 @@ describe("EvenementService - Sécurité", () => {
       expect(savedEvent.donnees?.onglet).toBeUndefined();
       expect(savedEvent.donnees?.critere).toBeUndefined();
       expect(savedEvent.donnees?.source).toBeUndefined();
+    });
+
+    it("devrait accepter le canal et dejaDeclare d'une déclaration d'utilisation", async () => {
+      await service.enregistrerEvenement({
+        typeEvenement: TypeEvenement.DECLARATION_INTEGRATEUR,
+        donnees: { canal: "api", dejaDeclare: false },
+      });
+
+      const savedEvent = vi.mocked(mockRepository.enregistrerEvenement).mock.calls[0][0];
+      expect(savedEvent.donnees).toEqual({ canal: "api", dejaDeclare: false });
+    });
+
+    it("devrait rejeter un canal inconnu et tout champ nominatif d'une déclaration", async () => {
+      await service.enregistrerEvenement({
+        typeEvenement: TypeEvenement.DECLARATION_INTEGRATEUR,
+        donnees: {
+          canal: "fax",
+          dejaDeclare: "oui",
+          structure: "Mairie de Test",
+        } as unknown as EvenementDonnees,
+      });
+
+      const savedEvent = vi.mocked(mockRepository.enregistrerEvenement).mock.calls[0][0];
+      expect(savedEvent.donnees).toBeUndefined();
     });
 
     it("devrait valider page avec regex (pathname valide)", async () => {

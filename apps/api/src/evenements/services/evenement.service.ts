@@ -6,6 +6,7 @@ import {
   ModeUtilisation,
   ContexteEvenement,
   UsageType,
+  CanalIntegrateur,
 } from "@mutafriches/shared-types";
 import { EvenementUtilisateur } from "../entities/evenement.entity";
 import { EvenementRepository } from "../repositories/evenement.repository";
@@ -190,6 +191,16 @@ export class EvenementService {
       /^[\p{L}\p{N} '’.,()-]{1,100}$/u.test(donnees.source)
     ) {
       sanitized.source = donnees.source;
+    }
+
+    // canal: canal d'une déclaration d'utilisation
+    if ((Object.values(CanalIntegrateur) as string[]).includes(String(donnees.canal))) {
+      sanitized.canal = donnees.canal as CanalIntegrateur;
+    }
+
+    // dejaDeclare: doit être un booléen
+    if (typeof donnees.dejaDeclare === "boolean") {
+      sanitized.dejaDeclare = donnees.dejaDeclare;
     }
 
     return Object.keys(sanitized).length > 0 ? sanitized : undefined;
