@@ -13,6 +13,7 @@ import {
   estOrigineCorsDeclaree,
   isEnvironnementNonDeclare,
   isProduction,
+  doitServirIndexSpa,
 } from "./shared/utils";
 import { buildSwaggerConfig, getSwaggerSetupOptions } from "./shared/swagger";
 import { getAppConfig } from "./config";
@@ -102,14 +103,7 @@ async function bootstrap() {
       // Catch-all route pour le SPA React
       app.use((req: Request, res: Response, next: NextFunction) => {
         // Ne pas intercepter les routes API et les assets
-        if (
-          req.path.startsWith("/api") ||
-          req.path.startsWith("/enrichissement") ||
-          req.path.startsWith("/evaluation") ||
-          req.path.startsWith("/evenements") ||
-          req.path.startsWith("/health") ||
-          req.path.includes(".")
-        ) {
+        if (!doitServirIndexSpa(req.method, req.path)) {
           return next();
         }
 
