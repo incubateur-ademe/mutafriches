@@ -49,7 +49,9 @@ overrides:
   "minimatch@>=9.0.0 <9.0.7": ">=9.0.7 <10" # GHSA-23c5/3ppc/7r86 ReDoS (consommateurs v9)
   # Aucune 9.x corrigée et @swc/cli 0.8.2 est la dernière : saut de majeure accepté, l'outil
   # n'appelle que minimatch() (inchangé en v11) et aucun script ni build ne l'exécute.
-  "@swc/cli>minimatch": ">=11.0.8 <12" # GHSA-g3hv-75wg-m249 DoS + GHSA-c859-jr93-m5j4 escape()
+  "@swc/cli>minimatch": ">=11.0.10 <12" # GHSA-g3hv-75wg-m249 DoS + GHSA-c859-jr93-m5j4 escape() + GHSA-3924-r96c-gp9w cache
+  # pnpm update ne re-résout pas ce transitif de typescript-eslint (plage ^11.0.1) : plancher explicite
+  "minimatch@>=11.0.0 <11.0.10": ">=11.0.10 <12" # GHSA-3924-r96c-gp9w cache des motifs empoisonnable (consommateurs v11)
   "brace-expansion@>=2.0.0 <2.0.3": ">=2.0.3" # GHSA-... DoS séquence zéro-pas
 
   # esbuild : dev-server (lecture fichier arbitraire sur Windows). Bump global vers le patch ;
