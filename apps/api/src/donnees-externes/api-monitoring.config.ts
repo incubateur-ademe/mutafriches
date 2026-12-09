@@ -4,9 +4,9 @@
  * `api-monitoring.config.spec.ts` casse si un adapter appelle une route sans sonde.
  *
  * Politique de scoring (cf api-monitoring.service.ts) :
- * - status HTTP 2xx + temps < 2000 ms → "up"
- * - status HTTP 2xx + temps ≥ 2000 ms → "slow"
- * - status HTTP 4xx ou 5xx, timeout ou erreur réseau → "down"
+ * - status HTTP 2xx, corps conforme à `reponseAttendue`, temps < 2000 ms → "up"
+ * - status HTTP 2xx, corps conforme, temps ≥ 2000 ms → "slow"
+ * - status HTTP 4xx ou 5xx, corps non conforme, timeout ou erreur réseau → "down"
  *
  * Chaque sonde doit donc répondre 2xx quand la source fonctionne : reprendre les paramètres de
  * l'adapter et choisir un point de test qui a un résultat si la route répond 404 ou un corps
@@ -33,6 +33,8 @@ export interface ApiMonitoringEntry {
   healthCheckUrl: string;
   /** Payload JSON pour les health-checks POST (ex: API Carto Nature) */
   healthCheckPayload?: Record<string, unknown>;
+  /** Forme minimale du corps lu par l'adapter : un tableau, ou un objet portant cette clé */
+  reponseAttendue: "tableau" | { cle: string };
 }
 
 const GEORISQUES_BASE = "https://www.georisques.gouv.fr/api/v1";
@@ -60,6 +62,7 @@ function geoRisquesEntry(opts: {
   description: string;
   adapterFile: string;
   query?: string;
+  reponseAttendue?: ApiMonitoringEntry["reponseAttendue"];
 }): ApiMonitoringEntry {
   return {
     key: opts.key,
@@ -71,6 +74,7 @@ function geoRisquesEntry(opts: {
     baseUrl: GEORISQUES_BASE,
     healthCheckMethod: "GET",
     healthCheckUrl: `${GEORISQUES_BASE}${opts.endpoint}?${opts.query ?? `latlon=${TEST_LATLON}`}`,
+    reponseAttendue: opts.reponseAttendue ?? { cle: "data" },
   };
 }
 
@@ -97,6 +101,7 @@ function apiCartoEntry(opts: {
     healthCheckPayload: {
       geom: { type: "Point", coordinates: [TEST_LONGITUDE, TEST_LATITUDE] },
     },
+    reponseAttendue: { cle: "features" },
   };
 }
 
@@ -148,6 +153,7 @@ function enedisEntry(opts: {
     baseUrl: ENEDIS_BASE,
     healthCheckMethod: "GET",
     healthCheckUrl: `${ENEDIS_BASE}/${opts.dataset}/lines?size=1`,
+    reponseAttendue: { cle: "results" },
   };
 }
 
@@ -170,6 +176,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     baseUrl: `${APICARTO_BASE}/cadastre`,
     healthCheckMethod: "GET",
     healthCheckUrl: `${APICARTO_BASE}/cadastre/parcelle?${TEST_PARCELLE}`,
+    reponseAttendue: { cle: "features" },
   },
   {
     key: "cadastre-ign-localisant",
@@ -181,6 +188,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     baseUrl: `${APICARTO_BASE}/cadastre`,
     healthCheckMethod: "GET",
     healthCheckUrl: `${APICARTO_BASE}/cadastre/localisant?${TEST_PARCELLE}`,
+    reponseAttendue: { cle: "features" },
   },
   {
     // Un seul appel par cycle : le quota BDNB est de 10 000 appels par mois et par IP
@@ -194,6 +202,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     healthCheckMethod: "GET",
     healthCheckUrl:
       "https://api.bdnb.io/v1/bdnb/donnees/batiment_groupe_complet/parcelle?parcelle_id=eq.750560000AB0001&limit=1",
+    reponseAttendue: "tableau",
   },
   enedisEntry({
     key: "enedis",
@@ -221,6 +230,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     adapterFile: "rga/rga.service.ts",
     // /rga répond un corps vide hors zone exposée
     query: `latlon=${TEST_LATLON_LANGLADE}`,
+    reponseAttendue: { cle: "codeExposition" },
   }),
   geoRisquesEntry({
     key: "georisques-catnat",
@@ -272,6 +282,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     adapterFile: "old/old.service.ts",
     // /old répond 404 hors zone d'obligation : Paris n'en a pas, Langlade (30138) oui
     query: `latlon=${TEST_LATLON_LANGLADE}`,
+    reponseAttendue: "tableau",
   }),
   geoRisquesEntry({
     key: "georisques-sis",
@@ -324,6 +335,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
       description: `Plans de prévention des risques ${libelle}`,
       adapterFile: "ppr/ppr.service.ts",
       query: `longitude=${TEST_LONGITUDE}&latitude=${TEST_LATITUDE}`,
+      reponseAttendue: { cle: "content" },
     }),
   ),
   ...apiCartoNatureEntries(),
@@ -337,6 +349,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     baseUrl: APICARTO_BASE,
     healthCheckMethod: "GET",
     healthCheckUrl: `${APICARTO_BASE}/gpu/municipality?insee=75056`,
+    reponseAttendue: { cle: "features" },
   },
   gpuEntry({
     key: "apicarto-gpu-zone-urba",
@@ -370,6 +383,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     healthCheckUrl:
       `${GEOPF_WFS_BASE}/ows?${coucheWfs("BDTOPO_V3:troncon_de_route", "nature")}&SRSNAME=EPSG:4326` +
       `&CQL_FILTER=${encodeURIComponent(`DWITHIN(geometrie,POINT(${TEST_LATITUDE} ${TEST_LONGITUDE}),1000,meters)`)}`,
+    reponseAttendue: { cle: "features" },
   },
   {
     key: "ign-itineraire",
@@ -384,6 +398,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
       "https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car" +
       `&optimization=shortest&start=${TEST_LATLON}&end=2.3622,${TEST_LATITUDE}` +
       "&getSteps=false&distanceUnit=meter&geometryFormat=geojson",
+    reponseAttendue: { cle: "distance" },
   },
   {
     key: "zaer-wfs",
@@ -396,6 +411,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     baseUrl: GEOPF_WFS_BASE,
     healthCheckMethod: "GET",
     healthCheckUrl: `${GEOPF_WFS_BASE}?${coucheWfs("zaer:zaer", "nom,filiere")}`,
+    reponseAttendue: { cle: "features" },
   },
   {
     key: "zaer-wfs-exclusion",
@@ -411,6 +427,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
       "OFB_INTERDICTION-ZAER-SAUF-TOITURE:zones_exclues_aires_acceleration_sauf_toiture",
       "code,zonage",
     )}`,
+    reponseAttendue: { cle: "features" },
   },
   {
     key: "service-public-mairies",
@@ -424,5 +441,6 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     healthCheckMethod: "GET",
     healthCheckUrl:
       "https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?limit=1",
+    reponseAttendue: { cle: "results" },
   },
 ];

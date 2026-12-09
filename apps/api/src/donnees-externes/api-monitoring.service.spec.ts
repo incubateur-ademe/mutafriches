@@ -26,14 +26,22 @@ function createMockHttpService() {
   } as unknown as HttpService;
 }
 
-function axiosOk(elapsedMs = 100): AxiosResponse {
+function axiosOk(data: unknown = {}): AxiosResponse {
   return {
-    data: {},
+    data,
     status: 200,
     statusText: "OK",
     headers: {},
     config: {} as never,
   } as AxiosResponse;
+}
+
+// Réponse 200 dont le corps a la forme attendue par la sonde visée
+function reponseConforme(url: string) {
+  const entry = API_MONITORING_ENTRIES.find((e) => e.healthCheckUrl === url);
+  if (!entry) return of(axiosOk());
+  const corps = entry.reponseAttendue === "tableau" ? [] : { [entry.reponseAttendue.cle]: [] };
+  return of(axiosOk(corps));
 }
 
 function axiosError(status: number): AxiosResponse {
@@ -162,8 +170,8 @@ describe("ApiMonitoringService", () => {
 
   describe("runHealthCheck", () => {
     it("classe une réponse 200 rapide comme 'up'", async () => {
-      httpGet.mockReturnValue(of(axiosOk()));
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpGet.mockImplementation(reponseConforme);
+      httpPost.mockImplementation(reponseConforme);
 
       const result = await service.runHealthCheck();
 
@@ -201,7 +209,7 @@ describe("ApiMonitoringService", () => {
 
     it("signale un quota épuisé (429) comme 'down'", async () => {
       httpGet.mockReturnValue(of(axiosError(429)));
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpPost.mockImplementation(reponseConforme);
 
       const result = await service.runHealthCheck();
 
@@ -209,6 +217,29 @@ describe("ApiMonitoringService", () => {
       expect(enQuota.length).toBeGreaterThan(0);
       expect(enQuota.every((a) => a.status === "down")).toBe(true);
       expect(enQuota[0].error).toContain("Quota");
+    });
+
+    it("classe une réponse 200 sans la clé attendue comme 'down'", async () => {
+      httpGet.mockReturnValue(of(axiosOk({ erreur: "format modifié" })));
+      httpPost.mockReturnValue(of(axiosOk("<html>Maintenance</html>")));
+
+      const result = await service.runHealthCheck();
+
+      expect(result.summary.down).toBe(API_MONITORING_ENTRIES.length);
+      const sondeCle = result.apis.find((a) => a.key === "georisques-catnat");
+      const sondeTableau = result.apis.find((a) => a.key === "bdnb");
+      expect(sondeCle?.httpStatus).toBe(200);
+      expect(sondeCle?.error).toBe("Format de réponse inattendu : clé « data » absente");
+      expect(sondeTableau?.error).toBe("Format de réponse inattendu : tableau attendu");
+    });
+
+    it("accepte une clé attendue dont la valeur est vide", async () => {
+      httpGet.mockReturnValue(of(axiosOk({ data: [], features: [], results: [] })));
+      httpPost.mockImplementation(reponseConforme);
+
+      const result = await service.runHealthCheck();
+
+      expect(result.apis.find((a) => a.key === "georisques-catnat")?.status).toBe("up");
     });
 
     it("classe un timeout / erreur réseau comme 'down'", async () => {
@@ -223,8 +254,8 @@ describe("ApiMonitoringService", () => {
     });
 
     it("appelle bien GET ou POST selon la méthode configurée", async () => {
-      httpGet.mockReturnValue(of(axiosOk()));
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpGet.mockImplementation(reponseConforme);
+      httpPost.mockImplementation(reponseConforme);
 
       await service.runHealthCheck();
 
@@ -235,8 +266,8 @@ describe("ApiMonitoringService", () => {
     });
 
     it("persiste un nouveau snapshot et déclenche un cleanup", async () => {
-      httpGet.mockReturnValue(of(axiosOk()));
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpGet.mockImplementation(reponseConforme);
+      httpPost.mockImplementation(reponseConforme);
 
       await service.runHealthCheck();
 
@@ -255,11 +286,11 @@ describe("ApiMonitoringService", () => {
 
     it("a un summary cohérent avec les apis (mix up + down)", async () => {
       let callCount = 0;
-      httpGet.mockImplementation(() => {
+      httpGet.mockImplementation((url: string) => {
         callCount++;
-        return callCount % 2 === 0 ? of(axiosError(503)) : of(axiosOk());
+        return callCount % 2 === 0 ? of(axiosError(503)) : reponseConforme(url);
       });
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpPost.mockImplementation(reponseConforme);
 
       const result = await service.runHealthCheck();
 
@@ -269,8 +300,8 @@ describe("ApiMonitoringService", () => {
     });
 
     it("inclut le checkedAt au format ISO", async () => {
-      httpGet.mockReturnValue(of(axiosOk()));
-      httpPost.mockReturnValue(of(axiosOk()));
+      httpGet.mockImplementation(reponseConforme);
+      httpPost.mockImplementation(reponseConforme);
 
       const result = await service.runHealthCheck();
 
