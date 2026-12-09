@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 // Relève le monitoring des données externes et tient une issue GitHub par source en panne :
-// ouverture, rappel, fermeture au retour à la normale (ADR-0062).
+// ouverture à la panne, fermeture au retour à la normale (ADR-0062).
 // Lancé par .github/workflows/api-monitoring.yml. Sans dépendance : Node 24 suffit.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-
-export const DELAI_RAPPEL_JOURS = 7;
 
 const MARQUEUR = "alerte-donnees-externes";
 const AUTEUR_ROBOT = "github-actions[bot]";
@@ -21,11 +19,10 @@ const LIBELLES = {
 
 // Une réponse 4xx ou un corps au mauvais format ne se rétablit pas seul ; un 5xx, un 408, un
 // 429, un délai dépassé ou une erreur réseau peut n'être qu'un incident passager.
-export function signatureSonde(api) {
+export function estPanneDurable(api) {
   const statut = api.httpStatus;
-  if (statut >= 200 && statut < 300) return "format";
-  if (statut >= 400 && statut < 500 && statut !== 408 && statut !== 429) return `http-${statut}`;
-  return "indisponible";
+  if (statut >= 200 && statut < 300) return true;
+  return statut >= 400 && statut < 500 && statut !== 408 && statut !== 429;
 }
 
 function dateLisible(iso) {
@@ -44,7 +41,6 @@ function tableau(lignes) {
 }
 
 function sourceSonde(api, precedent, contexte) {
-  const signature = signatureSonde(api);
   const mesurePrecedente = precedent?.apis?.find((a) => a.key === api.key);
   const statut = api.httpStatus ?? "aucune réponse";
   const erreur = api.error ?? "aucun message";
@@ -62,17 +58,15 @@ function sourceSonde(api, precedent, contexte) {
   return {
     cle: api.key,
     enPanne: api.status === "down" ? true : api.status === "non-teste" ? null : false,
-    signature,
     // Un incident peut-être passager n'ouvre une issue qu'au deuxième relevé en panne
-    confirmee: signature !== "indisponible" || mesurePrecedente?.status === "down",
+    confirmee: estPanneDurable(api) || mesurePrecedente?.status === "down",
     titre: `API externe en panne : ${api.name}`,
     corps:
       `La sonde \`${api.key}\` du monitoring des APIs externes est en panne en production : ` +
       `l'enrichissement n'obtient plus cette donnée.\n\n${details}\n\n` +
       "**Que faire** : rejouer l'URL sondée, lire la documentation du fournisseur, puis corriger " +
       "l'adapter et sa sonde (`apps/api/src/donnees-externes/api-monitoring.config.ts`). " +
-      "Cette issue reçoit un rappel par semaine tant que la panne dure et se ferme seule quand " +
-      `la sonde répond de nouveau.${lienRun(contexte)}`,
+      `Cette issue se ferme seule quand la sonde répond de nouveau.${lienRun(contexte)}`,
     resume: api.error ?? `statut HTTP ${statut}`,
     retour: `La sonde répond de nouveau (HTTP ${api.httpStatus}, ${api.responseTimeMs} ms)`,
   };
@@ -93,7 +87,6 @@ export function domaineImports(statutImports, contexte) {
     sources: statutImports.imports.map((item) => ({
       cle: item.key,
       enPanne: item.rowsInDb === 0,
-      signature: "vide",
       confirmee: true,
       titre: `Référentiel vide en production : ${item.label}`,
       corps:
@@ -110,35 +103,35 @@ export function domaineImports(statutImports, contexte) {
         "\n\n**Que faire** : relancer l'import, qui ne remplit que les tables vides (ADR-0050) :\n\n" +
         '```\nscalingo --app mutafriches --region osc-secnum-fr1 run "pnpm db:import:all"\n```\n\n' +
         `Cette issue se ferme seule quand la table est de nouveau remplie.${lienRun(contexte)}`,
-      resume: "La table est toujours vide",
+      resume: "La table est vide",
       retour: `Le référentiel contient de nouveau des lignes (${item.rowsInDb})`,
     })),
   };
 }
 
-export function domaineReleve(erreur, contexte) {
+// `echecs` : les routes du relevé qui n'ont pas répondu, `[{ route, erreur }]`
+export function domaineReleve(echecs, contexte) {
+  const resume = echecs.map((echec) => `${echec.route} : ${echec.erreur}`).join(" ; ");
   return {
     type: "releve",
     libelle: "api-externe",
     sources: [
       {
         cle: contexte.environnement,
-        enPanne: erreur !== null,
-        signature: "echec",
+        enPanne: echecs.length > 0,
         confirmee: true,
-        titre: "Monitoring des APIs externes : relevé de production impossible",
+        titre: "Monitoring des sources externes : relevé de production impossible",
         corps:
-          "Le workflow `api-monitoring.yml` n'a pas pu relever l'état des APIs externes en " +
-          `production : aucune panne ne peut être détectée tant que le relevé échoue.\n\n` +
+          "Le workflow `api-monitoring.yml` n'a pas pu relever l'état des sources externes en " +
+          `production : aucune panne ne peut être détectée sur ce qui n'a pas été relevé.\n\n` +
           tableau([
-            ["Erreur", erreur],
-            ["Route", "`POST /api/donnees-externes/apis/refresh`"],
+            ...echecs.map((echec) => [`\`${echec.route}\``, echec.erreur]),
             ["Relevé du", dateLisible(contexte.releveLe)],
           ]) +
           "\n\n**Que faire** : vérifier que l'API de production répond, puis la variable " +
           "`PROD_API_URL` et le secret `API_REFRESH_TOKEN` du dépôt (identique à celui de " +
           `l'application). Cette issue se ferme seule au prochain relevé réussi.${lienRun(contexte)}`,
-        resume: `Le relevé échoue toujours : ${erreur}`,
+        resume: `Le relevé échoue : ${resume}`,
         retour: "Le relevé de production fonctionne de nouveau",
       },
     ],
@@ -147,81 +140,44 @@ export function domaineReleve(erreur, contexte) {
 
 // --- Issues ----------------------------------------------------------------------------------
 
-function marqueur(etat) {
-  return `<!-- ${MARQUEUR} ${JSON.stringify(etat)} -->`;
+// Identité de l'alerte, cachée à la fin du corps de l'issue : c'est elle qui évite les doublons
+function marqueur(identite) {
+  return `<!-- ${MARQUEUR} ${JSON.stringify(identite)} -->`;
 }
 
-function marqueursDe(texte) {
-  const motif = new RegExp(`<!-- ${MARQUEUR} (\\{.*?\\}) -->`, "g");
-  return [...(texte ?? "").matchAll(motif)].flatMap((trouve) => {
-    try {
-      return [JSON.parse(trouve[1])];
-    } catch {
-      return [];
-    }
-  });
-}
-
-// Identité de l'issue (marqueur du corps) et dernier état notifié (dernier marqueur écrit)
 export function lireIssue(issue) {
-  const [identite] = marqueursDe(issue.corps);
-  if (!identite?.type || !identite?.cle) return null;
-  const etats = [identite, ...issue.commentaires.flatMap((c) => marqueursDe(c.corps))];
-  return {
-    numero: issue.numero,
-    type: identite.type,
-    cle: identite.cle,
-    dernierEtat: etats[etats.length - 1],
-  };
-}
-
-function joursEntre(debutIso, fin) {
-  const jour = (date) => Math.floor(new Date(date).getTime() / 86_400_000);
-  return jour(fin) - jour(debutIso);
+  const trouve = new RegExp(`<!-- ${MARQUEUR} (\\{.*?\\}) -->`).exec(issue.corps ?? "");
+  if (!trouve) return null;
+  try {
+    const identite = JSON.parse(trouve[1]);
+    if (!identite?.type || !identite?.cle) return null;
+    return { numero: issue.numero, type: identite.type, cle: identite.cle };
+  } catch {
+    return null;
+  }
 }
 
 // Décide des écritures à faire, sans en faire aucune : ne touche qu'aux domaines relevés
 export function planifier(domaines, issuesOuvertes, maintenant) {
   const actions = [];
-  const date = maintenant.toISOString();
 
   for (const domaine of domaines) {
     const issues = issuesOuvertes.filter((issue) => issue.type === domaine.type);
     const sources = new Map(domaine.sources.map((source) => [source.cle, source]));
 
     for (const source of domaine.sources) {
-      if (source.enPanne !== true) continue;
-      const etat = { type: domaine.type, cle: source.cle, signature: source.signature, date };
-      const issue = issues.find((i) => i.cle === source.cle);
-
-      if (!issue) {
-        if (source.confirmee) {
-          actions.push({
-            action: "creer",
-            cle: source.cle,
-            libelle: domaine.libelle,
-            titre: source.titre,
-            corps: `${source.corps}\n\n${marqueur(etat)}`,
-          });
-        } else {
-          actions.push({ action: "attendre", cle: source.cle, motif: source.resume });
-        }
+      if (source.enPanne !== true || issues.some((issue) => issue.cle === source.cle)) continue;
+      if (!source.confirmee) {
+        actions.push({ action: "attendre", cle: source.cle, motif: source.resume });
         continue;
       }
-
-      const changement = issue.dernierEtat.signature !== source.signature;
-      const anciennete = joursEntre(issue.dernierEtat.date, maintenant);
-      if (changement || anciennete >= DELAI_RAPPEL_JOURS) {
-        const entete = changement
-          ? "La panne a changé de nature"
-          : `Toujours en panne, ${anciennete} jours après la dernière note`;
-        actions.push({
-          action: "commenter",
-          cle: source.cle,
-          numero: issue.numero,
-          corps: `${entete} : ${source.resume}.\n\n${marqueur(etat)}`,
-        });
-      }
+      actions.push({
+        action: "creer",
+        cle: source.cle,
+        libelle: domaine.libelle,
+        titre: source.titre,
+        corps: `${source.corps}\n\n${marqueur({ type: domaine.type, cle: source.cle })}`,
+      });
     }
 
     for (const issue of issues) {
@@ -234,7 +190,7 @@ export function planifier(domaines, issuesOuvertes, maintenant) {
         action: "fermer",
         cle: issue.cle,
         numero: issue.numero,
-        corps: `${motif} au relevé du ${dateLisible(date)}. Fermeture automatique.`,
+        corps: `${motif} au relevé du ${dateLisible(maintenant.toISOString())}. Fermeture automatique.`,
       });
     }
   }
@@ -245,7 +201,6 @@ export function planifier(domaines, issuesOuvertes, maintenant) {
 export async function appliquer(actions, github) {
   for (const action of actions) {
     if (action.action === "creer") await github.creer(action);
-    if (action.action === "commenter") await github.commenter(action.numero, action.corps);
     if (action.action === "fermer") await github.fermer(action.numero, action.corps);
   }
 }
@@ -301,31 +256,19 @@ export function clientGitHub({ depot, jeton, apiUrl = "https://api.github.com" }
             issues.set(issue.number, issue);
         }
       }
-      return Promise.all(
-        [...issues.values()].map(async (issue) => {
-          const commentaires = await toutesLesPages(`/issues/${issue.number}/comments`);
-          return {
-            numero: issue.number,
-            corps: issue.body ?? "",
-            // Seules les notes du workflow font foi pour l'état de l'alerte
-            commentaires: commentaires
-              .filter((c) => c.user?.login === AUTEUR_ROBOT)
-              .map((c) => ({ corps: c.body ?? "" })),
-          };
-        }),
-      );
+      return [...issues.values()].map((issue) => ({
+        numero: issue.number,
+        corps: issue.body ?? "",
+      }));
     },
     async creer({ libelle, titre, corps }) {
-      const definition = LIBELLES[libelle] ?? { couleur: "ededed", description: "Alerte de test" };
+      const definition = LIBELLES[libelle];
       await appeler("POST", "/labels", {
         name: libelle,
         color: definition.couleur,
         description: definition.description,
       });
       await appeler("POST", "/issues", { title: titre, body: corps, labels: [libelle] });
-    },
-    async commenter(numero, corps) {
-      await appeler("POST", `/issues/${numero}/comments`, { body: corps });
     },
     async fermer(numero, corps) {
       await appeler("POST", `/issues/${numero}/comments`, { body: corps });
@@ -334,7 +277,7 @@ export function clientGitHub({ depot, jeton, apiUrl = "https://api.github.com" }
   };
 }
 
-// Faux GitHub tenu dans un fichier JSON : sert aux tests et à rejouer un scénario en local
+// Faux GitHub tenu dans un fichier JSON : sert aux tests et à rejouer un relevé en local
 export function clientLocal(fichier) {
   const lire = () =>
     fichier && existsSync(fichier) ? JSON.parse(readFileSync(fichier, "utf-8")) : { issues: [] };
@@ -350,10 +293,6 @@ export function clientLocal(fichier) {
     async creer({ libelle, titre, corps }) {
       const numero = etat.issues.length + 1;
       etat.issues.push({ numero, libelle, titre, corps, ouverte: true, commentaires: [] });
-      ecrire();
-    },
-    async commenter(numero, corps) {
-      trouver(numero).commentaires.push({ corps });
       ecrire();
     },
     async fermer(numero, corps) {
@@ -372,40 +311,31 @@ async function lireJson(url, options = {}) {
   return reponse.json();
 }
 
-async function relever(apiUrl, jeton) {
-  const base = `${apiUrl.replace(/\/$/, "")}/api/donnees-externes`;
-  // Le snapshot de la veille confirme ou non une panne peut-être passagère
-  const precedent = await lireJson(`${base}/apis`).catch(() => null);
-  let snapshot = null;
-  let erreur = null;
-  try {
-    snapshot = await lireJson(`${base}/apis/refresh`, {
-      method: "POST",
-      headers: { "X-Refresh-Token": jeton, "Content-Type": "application/json" },
-    });
-  } catch (cause) {
-    const code = cause?.cause?.code;
-    erreur = `${cause instanceof Error ? cause.message : "erreur inconnue"}${code ? ` (${code})` : ""}`;
-  }
-  const imports = await lireJson(`${base}/imports`).catch(() => null);
-  return { precedent, snapshot, erreur, imports };
+function messageErreur(cause) {
+  const code = cause?.cause?.code;
+  return `${cause instanceof Error ? cause.message : "erreur inconnue"}${code ? ` (${code})` : ""}`;
 }
 
-// Sonde fictive pour éprouver le workflow sur GitHub sans toucher aux vraies issues
-function releveDeScenario(scenario) {
-  const enPanne = scenario === "panne";
-  const sonde = {
-    key: "sonde-de-test",
-    name: "Sonde de test (scénario du workflow)",
-    healthCheckUrl: "https://exemple.invalid/route-retiree",
-    adapterFile: ".github/scripts/alertes-donnees-externes.mjs",
-    docUrl: "https://exemple.invalid/doc",
-    status: enPanne ? "down" : "up",
-    httpStatus: enPanne ? 404 : 200,
-    responseTimeMs: 120,
-    error: enPanne ? "Route introuvable ou sans résultat (HTTP 404)" : null,
-  };
-  return { precedent: null, snapshot: { apis: [sonde] }, erreur: null, imports: null };
+async function relever(apiUrl, jeton) {
+  const base = `${apiUrl.replace(/\/$/, "")}/api/donnees-externes`;
+  const echecs = [];
+  const lire = (route, options) =>
+    lireJson(`${base}${route}`, options).catch((cause) => {
+      echecs.push({
+        route: `${options ? "POST" : "GET"} /api/donnees-externes${route}`,
+        erreur: messageErreur(cause),
+      });
+      return null;
+    });
+
+  // Le snapshot de la veille confirme ou non une panne peut-être passagère
+  const precedent = await lireJson(`${base}/apis`).catch(() => null);
+  const snapshot = await lire("/apis/refresh", {
+    method: "POST",
+    headers: { "X-Refresh-Token": jeton, "Content-Type": "application/json" },
+  });
+  const imports = await lire("/imports");
+  return { precedent, snapshot, imports, echecs };
 }
 
 // --- Ligne de commande -----------------------------------------------------------------------
@@ -435,7 +365,6 @@ async function main() {
   const options = lireOptions(process.argv.slice(2));
   const env = process.env;
   const maintenant = options.date ? new Date(options.date) : new Date();
-  const scenario = ["panne", "retablissement"].includes(options.scenario) ? options.scenario : null;
   const depot = env.GITHUB_REPOSITORY ?? "incubateur-ademe/mutafriches";
   const contexte = {
     environnement: options.environnement ?? "production",
@@ -448,25 +377,37 @@ async function main() {
   };
 
   let releve;
-  if (scenario) {
-    releve = releveDeScenario(scenario);
-  } else if (options.snapshot) {
+  if (options.snapshot) {
     releve = {
       snapshot: fichierJson(options.snapshot),
       precedent: fichierJson(options.precedent),
       imports: fichierJson(options.imports),
-      erreur: null,
+      echecs: [],
     };
   } else {
-    if (!env.API_URL) {
-      console.log(`URL de l'API non configurée pour ${contexte.environnement} : rien à relever`);
+    const manque = !env.API_URL
+      ? "URL de l'API non configurée (variable du dépôt)"
+      : !env.REFRESH_TOKEN
+        ? "Secret API_REFRESH_TOKEN non configuré"
+        : null;
+    if (manque && !options.issues) {
+      if (env.API_URL) throw new Error(manque);
+      // Un environnement sans issue (staging) peut ne pas être configuré
+      console.log(`${manque} pour ${contexte.environnement} : rien à relever`);
       return;
     }
-    if (!env.REFRESH_TOKEN) throw new Error("Secret API_REFRESH_TOKEN non configuré");
-    releve = await relever(env.API_URL, env.REFRESH_TOKEN);
+    // Là où des issues sont tenues, une configuration absente vaut un relevé impossible
+    releve = manque
+      ? {
+          snapshot: null,
+          precedent: null,
+          imports: null,
+          echecs: [{ route: "Configuration du workflow", erreur: manque }],
+        }
+      : await relever(env.API_URL, env.REFRESH_TOKEN);
   }
 
-  const { snapshot, precedent, imports, erreur } = releve;
+  const { snapshot, precedent, imports, echecs } = releve;
   if (snapshot) {
     const enPanne = snapshot.apis.filter((api) => api.status === "down");
     console.log(
@@ -475,25 +416,19 @@ async function main() {
     for (const api of enPanne) {
       console.log(`::warning::${api.name} en panne : ${api.error ?? "aucun message"}`);
     }
-  } else {
-    console.log(`::error::Relevé ${contexte.environnement} impossible : ${erreur}`);
+  }
+  for (const echec of echecs) {
+    console.log(
+      `::error::Relevé ${contexte.environnement} impossible, ${echec.route} : ${echec.erreur}`,
+    );
   }
 
   if (options.issues) {
-    // Un scénario de test écrit sous d'autres libellés et titres : il ne croise jamais une vraie alerte
-    const marque = (domaine) =>
-      scenario
-        ? {
-            ...domaine,
-            libelle: `${domaine.libelle}-test`,
-            sources: domaine.sources.map((s) => ({ ...s, titre: `[TEST] ${s.titre}` })),
-          }
-        : domaine;
     const domaines = [
-      ...(scenario ? [] : [domaineReleve(erreur, contexte)]),
+      domaineReleve(echecs, contexte),
       ...(snapshot ? [domaineSondes(snapshot, precedent, contexte)] : []),
       ...(imports ? [domaineImports(imports, contexte)] : []),
-    ].map(marque);
+    ];
 
     const github = options["github-local"]
       ? clientLocal(options["github-local"])
@@ -511,7 +446,7 @@ async function main() {
   }
 
   // Un relevé impossible reste un échec visible du job, en plus de son issue
-  if (!snapshot) process.exitCode = 1;
+  if (echecs.length > 0) process.exitCode = 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

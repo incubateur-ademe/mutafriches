@@ -1,7 +1,7 @@
 name: API monitoring — check des APIs externes
 
 # Relève chaque jour l'état des sources externes. En production, une source en panne ouvre une
-# issue GitHub, rappelée chaque semaine et fermée au retour à la normale (ADR-0062).
+# issue GitHub, fermée seule au retour à la normale (ADR-0062).
 # Le staging est relevé pour sa page /donnees-utilisees, sans issue : il interroge les mêmes
 # fournisseurs et doublerait chaque alerte.
 on:
@@ -19,15 +19,11 @@ on:
           - production
           - staging
           - both
-      scenario_test:
-        description: "Test des issues : sonde fictive, sans appeler l'API (libellé api-externe-test)"
-        required: true
-        type: choice
-        default: aucun
-        options:
-          - aucun
-          - panne
-          - retablissement
+
+# Deux relevés en même temps (cron et lancement manuel) ouvriraient la même issue deux fois
+concurrency:
+  group: api-monitoring
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -56,14 +52,11 @@ jobs:
           API_URL: ${{ vars.PROD_API_URL }}
           REFRESH_TOKEN: ${{ secrets.API_REFRESH_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
-          SCENARIO: ${{ inputs.scenario_test || 'aucun' }}
-        run: |
-          node .github/scripts/alertes-donnees-externes.mjs \
-            --environnement production --issues --scenario "$SCENARIO"
+        run: node .github/scripts/alertes-donnees-externes.mjs --environnement production --issues
 
   staging:
     name: Check staging
-    if: inputs.environment != 'production' && (inputs.scenario_test || 'aucun') == 'aucun'
+    if: inputs.environment != 'production'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

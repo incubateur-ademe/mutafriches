@@ -5,7 +5,7 @@ import {
   domaineImports,
   domaineReleve,
   domaineSondes,
-  signatureSonde,
+  estPanneDurable,
   synchroniser,
 } from "./alertes-donnees-externes.mjs";
 
@@ -45,13 +45,13 @@ async function passage(github, apis, date, precedent = null) {
 
 const ouvertes = (github) => github.etat.issues.filter((issue) => issue.ouverte);
 
-describe("signatureSonde", () => {
+describe("estPanneDurable", () => {
   it("distingue une panne durable d'un incident peut-être passager", () => {
-    assert.equal(signatureSonde(enPanne404("a")), "http-404");
-    assert.equal(signatureSonde(sonde("a", "down", 200, "Format de réponse inattendu")), "format");
-    assert.equal(signatureSonde(sonde("a", "down", 503)), "indisponible");
-    assert.equal(signatureSonde(sonde("a", "down", 429)), "indisponible");
-    assert.equal(signatureSonde(horsDelai("a")), "indisponible");
+    assert.equal(estPanneDurable(enPanne404("a")), true);
+    assert.equal(estPanneDurable(sonde("a", "down", 200, "Format de réponse inattendu")), true);
+    assert.equal(estPanneDurable(sonde("a", "down", 503)), false);
+    assert.equal(estPanneDurable(sonde("a", "down", 429)), false);
+    assert.equal(estPanneDurable(horsDelai("a")), false);
   });
 });
 
@@ -90,25 +90,15 @@ describe("issues des sondes", () => {
     assert.equal(github.etat.issues.length, 2);
   });
 
-  it("rappelle une fois par semaine, pas tous les jours", async () => {
-    const github = clientLocal();
-    for (let n = 1; n <= 16; n++) await passage(github, [enPanne404("rga")], jour(n));
-
-    const [issue] = github.etat.issues;
-    assert.equal(github.etat.issues.length, 1);
-    assert.equal(issue.commentaires.length, 2);
-    assert.match(issue.commentaires[0].corps, /Toujours en panne, 7 jours après la dernière note/);
-  });
-
-  it("commente quand la panne change de nature", async () => {
+  it("n'écrit rien sur une issue ouverte tant que la panne dure", async () => {
     const github = clientLocal();
     await passage(github, [enPanne404("rga")], jour(1));
-    await passage(github, [horsDelai("rga")], jour(2));
-    await passage(github, [sonde("rga", "down", 503, "Erreur serveur (HTTP 503)")], jour(3));
+    for (let n = 2; n <= 16; n++) {
+      assert.deepEqual(await passage(github, [horsDelai("rga")], jour(n)), []);
+    }
 
-    const [issue] = github.etat.issues;
-    assert.equal(issue.commentaires.length, 1);
-    assert.match(issue.commentaires[0].corps, /changé de nature : Délai d'attente dépassé/);
+    assert.equal(github.etat.issues.length, 1);
+    assert.equal(github.etat.issues[0].commentaires.length, 0);
   });
 
   it("attend un deuxième relevé en panne avant d'ouvrir pour un incident passager", async () => {
@@ -155,18 +145,59 @@ describe("relevé impossible", () => {
     const github = clientLocal();
     await passage(github, [enPanne404("rga")], jour(1));
 
-    await synchroniser([domaineReleve("HTTP 401", CONTEXTE)], github, jour(2));
+    const echec = { route: "POST /api/donnees-externes/apis/refresh", erreur: "HTTP 401" };
+    await synchroniser([domaineReleve([echec], CONTEXTE)], github, jour(2));
     assert.equal(ouvertes(github).length, 2);
     assert.match(github.etat.issues[1].titre, /relevé de production impossible/);
+    assert.ok(
+      github.etat.issues[1].corps.includes(
+        "| `POST /api/donnees-externes/apis/refresh` | HTTP 401 |",
+      ),
+    );
 
     const domaines = [
-      domaineReleve(null, CONTEXTE),
+      domaineReleve([], CONTEXTE),
       domaineSondes({ apis: [enPanne404("rga")] }, null, CONTEXTE),
     ];
     await synchroniser(domaines, github, jour(3));
     assert.deepEqual(
       ouvertes(github).map((issue) => issue.titre),
       ["API externe en panne : API rga"],
+    );
+  });
+});
+
+describe("relevé partiel", () => {
+  it("signale l'échec du relevé des référentiels sans fermer leurs issues", async () => {
+    const github = clientLocal();
+    const vide = {
+      imports: [
+        {
+          key: "bpe",
+          label: "BPE",
+          rowsInDb: 0,
+          status: "success",
+          lastImportAt: null,
+          docUrl: "x",
+        },
+      ],
+    };
+    await synchroniser([domaineImports(vide, CONTEXTE)], github, jour(1));
+
+    // Le relevé des sondes aboutit, celui des référentiels échoue : leur domaine est absent
+    const echec = { route: "GET /api/donnees-externes/imports", erreur: "HTTP 500" };
+    const domaines = [
+      domaineReleve([echec], CONTEXTE),
+      domaineSondes({ apis: [retablie("rga")] }, null, CONTEXTE),
+    ];
+    await synchroniser(domaines, github, jour(2));
+
+    assert.deepEqual(
+      ouvertes(github).map((issue) => issue.titre),
+      [
+        "Référentiel vide en production : BPE",
+        "Monitoring des sources externes : relevé de production impossible",
+      ],
     );
   });
 });
