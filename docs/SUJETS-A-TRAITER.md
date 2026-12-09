@@ -97,6 +97,18 @@ Format d'une entrée :
 - **Écarté parce que** : un import en échec (`hasFailedImport`) sur une table déjà remplie laisse un millésime ancien mais utilisable, et le statut `failed` reste affiché jusqu'au prochain import réussi
 - **Préalable** : savoir distinguer un échec récent d'un ancien (date du dernier import réussi par référentiel)
 
+### Alerte sur le taux d'échec réel des sources
+
+- **Origine** : PR #306, fermée sans fusion en décembre 2026 (deuxième de la pile ouverte par #305)
+- **Écarté parce que** : reporté, sans urgence. Le relevé quotidien compterait par source les enrichissements réels en échec (`enrichissements.sources_echouees`) et ouvrirait une issue à 30 % d'échec sur au moins 20 appels, deux relevés de suite : c'est ce qui aurait signalé un quota BDNB épuisé, que les sondes ne voient pas
+- **Préalable** : aucun. La branche `feat/alerte-taux-echec-sources` est supprimée : la restaurer depuis la PR (dernier commit `7521d166`), la rebaser sur `main`, puis renuméroter son ADR (0063 dans la branche) et refaire le bump de version
+
+### Sites témoins rejoués par les vrais adapters
+
+- **Origine** : PR #307, fermée sans fusion en décembre 2026 (troisième de la pile, au-dessus de #306)
+- **Écarté parce que** : reporté, sans urgence. Six parcelles de référence seraient enrichies chaque jour sans cache ni trace, puis comparées à leurs valeurs attendues : seul contrôle capable de voir une source qui se dit réussie et répond faux (routes API Carto Nature en 404 lues comme « aucune zone », ADR-0061)
+- **Préalable** : reprendre d'abord l'alerte sur le taux d'échec, dont cette PR dépend. La branche `feat/alerte-sites-temoins` est supprimée : la restaurer depuis la PR (dernier commit `e6a4bae2`, qui contient aussi #306), puis renuméroter son ADR (0064 dans la branche)
+
 ### Retirer `ALLOWED_INTEGRATOR_ORIGINS`
 
 - **Origine** : ADR-0055 (registre des intégrateurs en base)
