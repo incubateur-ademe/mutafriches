@@ -212,7 +212,7 @@ pnpm validate               # Tout vérifier (format + lint + typecheck + test)
 | `/api/stats/sites-evalues` | GET | Nombre de sites distincts analysés, hors cache et démonstration (compteur de la page d'accueil) |
 | `/api/metabase/embed-url` | GET | URL d'embedding dashboard Metabase |
 | `/api/donnees-externes/imports` | GET | Statut des imports de référentiels |
-| `/api/donnees-externes/apis` | GET | Dernier état du monitoring des APIs externes |
+| `/api/donnees-externes/apis` | GET | Dernier état du monitoring des APIs externes (sondes par route, taux d'échec réel des sources sur 24 h) |
 | `/api/donnees-externes/apis/refresh` | POST | Relancer le monitoring des APIs externes (jeton `X-Refresh-Token`, cron quotidien qui ouvre une issue par source en panne) |
 | `/api/conservation/identifiants-visiteurs/purge` | POST | Effacer les identifiants visiteurs de plus de 25 mois (jeton `X-Refresh-Token`, cron quotidien) |
 

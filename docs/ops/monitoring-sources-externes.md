@@ -1,13 +1,15 @@
 # Monitoring des sources externes et issues d'alerte
 
 Chaque jour à 05:00 UTC, le workflow `api-monitoring.yml` relève l'état des APIs externes et des
-référentiels importés. En production, une source en panne ouvre une issue GitHub (ADR-0062).
+référentiels importés. En production, une source en panne ouvre une issue GitHub (ADR-0062,
+ADR-0063).
 
 ## Ce qui est surveillé
 
 | Alerte | Source de la mesure | Libellé de l'issue |
 | --- | --- | --- |
 | Une route d'API externe ne répond plus, ou plus au bon format | `POST /api/donnees-externes/apis/refresh` (une sonde par route appelée par un adapter) | `api-externe` |
+| Une source échoue dans les vrais enrichissements, même si sa sonde répond | `echecsReels` du même relevé : `enrichissements.sources_echouees` sur 24 h, hors cache | `api-externe` |
 | Un référentiel importé a une table vide | `GET /api/donnees-externes/imports` (`rowsInDb` à 0) | `referentiel-vide` |
 | Le relevé lui-même échoue (API injoignable, jeton refusé) | le workflow | `api-externe` |
 
@@ -31,6 +33,40 @@ Le staging est relevé pour sa page, sans issue. Le statut `slow` (réponse en 2
 rien. Une issue se reconnaît à un marqueur caché à la fin de son corps : ne pas le supprimer,
 sinon le relevé suivant en ouvre une autre. La fermer à la main ne sert à rien tant que la sonde
 est en panne : elle serait rouverte sous un nouveau numéro.
+
+## Taux d'échec réel d'une source
+
+Le relevé compte, pour chaque source, les enrichissements réels des 24 dernières heures qui l'ont
+appelée et ceux où elle a échoué. Hors cache, pré-chauffe des pages partenaires comprise : elle
+appelle les mêmes adapters et fait l'essentiel du volume.
+
+| Situation au relevé | Effet |
+| --- | --- |
+| Moins de 20 appels réels | Pas de conclusion : rien ne s'ouvre, rien ne se ferme |
+| 30 % d'échec ou plus, pour la première fois | Rien : en attente du relevé suivant |
+| 30 % d'échec ou plus, déjà au relevé précédent | Issue « Source en échec à l'enrichissement » |
+| Issue ouverte, taux toujours au-dessus | Rien, puis un rappel tous les 7 jours |
+| Taux repassé sous 30 % | Note puis fermeture |
+
+Le scénario de test du workflow (`scenario_test`) ne joue pas cette mesure : la rejouer en local
+avec `--snapshot` et `--precedent` (voir « Tester la mécanique des issues »).
+
+Pour traiter l'issue : le nom de la source est une valeur de `SourceEnrichissement`
+([`enrichissement.types.ts`](../../apps/api/src/enrichissement/services/shared/enrichissement.types.ts)),
+`grep` mène au service qui l'écrit et à son adapter. Si les sondes de l'API sont au vert, chercher
+un quota (BDNB : en-têtes `x-quota-remaining`), une limite de débit ou une réponse que l'adapter
+lit mal. Mesurer soi-même en lecture seule :
+
+```sql
+SELECT date_enrichissement::date AS jour, COUNT(*) AS appels,
+       COUNT(*) FILTER (WHERE sources_echouees ? 'GeoRisques-PPR') AS echecs
+FROM enrichissements
+WHERE enrichissement_source_id IS NULL AND date_enrichissement > NOW() - INTERVAL '14 days'
+GROUP BY 1 ORDER BY 1;
+```
+
+Seuil, plancher et fenêtre : `echecs-sources.service.ts`. Limite : une source dont l'échec est lu
+comme une absence n'entre pas dans `sources_echouees` et échappe à cette mesure.
 
 ## Traiter une issue `api-externe`
 

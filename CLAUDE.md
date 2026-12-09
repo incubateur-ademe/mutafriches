@@ -680,6 +680,7 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 - `/old` répond **404 « Pas de résultat trouvé »** quand le point n'est soumis à aucune obligation de débroussaillement : `OldService` le lit comme une absence, sur la foi de `response_code: 404` dans le corps. Les autres routes répondent 200 avec une liste vide.
 - `/ppr` a été retirée sans préavis (404 « No endpoint ») et remplacée par `/gaspar/pprn`, `/gaspar/pprt`, `/gaspar/pprm` : le PPR est resté en échec d'août à décembre 2026 sans alerte (ADR-0060). La spec fait foi : `https://www.georisques.gouv.fr/api/v3/api-docs`.
 - Le monitoring classe tout 4xx en `down` : une sonde doit viser un point qui a un résultat (`api-monitoring.config.ts`). Il y a une sonde par route appelée, et une sonde `down` en production ouvre une issue GitHub (ADR-0062).
+- Le même relevé lit `sources_echouees` sur les enrichissements réels de 24 h et ouvre une issue à 30 % d'échec (ADR-0063). La clé de l'issue est le nom de la source : renommer une valeur de `SourceEnrichissement` laisse l'ancienne issue ouverte.
 
 ### Fiabilité : sémantique `null` vs `undefined`
 

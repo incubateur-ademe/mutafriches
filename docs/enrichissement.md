@@ -70,7 +70,9 @@ Chaque route appelée par un adapter a sa sonde dans `API_MONITORING_ENTRIES`
 (`apps/api/src/donnees-externes/api-monitoring.config.ts`), relevée chaque jour : statut HTTP,
 temps de réponse et forme de la réponse. En production, une sonde en panne ou un référentiel vide
 ouvre une issue GitHub, fermée seule au retour à la normale (ADR-0062). Une route ajoutée à un
-adapter sans sonde casse `pnpm test`. Exploitation :
+adapter sans sonde casse `pnpm test`. Le même relevé lit `sources_echouees` sur les
+enrichissements réels des 24 dernières heures : une source en échec sur 30 % des appels ou plus
+ouvre aussi une issue (ADR-0063). Exploitation :
 [`ops/monitoring-sources-externes.md`](./ops/monitoring-sources-externes.md).
 
 ### Cache
