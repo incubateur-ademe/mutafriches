@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ROUTES } from "./shared/config/routes.config";
 import { Tests } from "./features/tests/pages/TestsPage";
 import { IframeProvider } from "./shared/iframe/IframeProvider";
@@ -42,6 +42,8 @@ function AppContent() {
   const { track } = useEventTracking();
   const hasTrackedVisit = useRef(false);
   const { isReady } = useIframe();
+  const { pathname } = useLocation();
+  const dernierePageVue = useRef<string | null>(null);
 
   // Tracker la visite une seule fois
   useEffect(() => {
@@ -51,6 +53,17 @@ function AppContent() {
     hasTrackedVisit.current = true;
     track(TypeEvenement.VISITE);
   }, [track, isReady]);
+
+  // Une page vue par chemin affiché. La référence écarte le doublon d'une redirection, dont
+  // l'adresse est déjà remplacée quand l'effet de l'ancien chemin s'exécute.
+  useEffect(() => {
+    if (!isReady) return;
+    const page = window.location.pathname;
+    if (dernierePageVue.current === page) return;
+
+    dernierePageVue.current = page;
+    track(TypeEvenement.PAGE_VUE);
+  }, [track, isReady, pathname]);
 
   return (
     <>

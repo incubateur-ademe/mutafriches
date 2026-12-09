@@ -1,5 +1,6 @@
 import { TypeEvenement, ContexteEvenement } from "../enums";
 import { UsageType } from "../../evaluation/enums";
+import { CanalIntegrateur } from "../../integration/declaration-integrateur";
 
 /**
  * Structure typee du champ donnees des evenements
@@ -35,6 +36,10 @@ export interface EvenementDonnees {
   critere?: string;
   /** Nom de la source de données concernée */
   source?: string;
+  /** Canal d'une déclaration d'utilisation (jamais le nom de la structure) */
+  canal?: CanalIntegrateur | string;
+  /** Déclaration d'un domaine déjà connu pour ce canal : rien n'a été créé */
+  dejaDeclare?: boolean;
 }
 
 export interface EvenementInputDto {

@@ -5,6 +5,7 @@ import {
   ContexteEvenement,
   UsageType,
   UsageResultat,
+  CanalIntegrateur,
 } from "@mutafriches/shared-types";
 import { useIframe, useIsIframeMode } from "../iframe/useIframe";
 import { evenementsService } from "../services/api/api.evenements.service";
@@ -211,8 +212,19 @@ export function useEventTracking(options?: { integrateurOverride?: string }) {
     [track],
   );
 
+  // Le canal seul : le nom de la structure ne doit jamais rejoindre l'identifiant visiteur
+  const trackDeclarationIntegrateur = useCallback(
+    (canal: CanalIntegrateur, dejaDeclare: boolean) => {
+      return track(TypeEvenement.DECLARATION_INTEGRATEUR, {
+        donnees: { canal, dejaDeclare },
+      });
+    },
+    [track],
+  );
+
   return {
     track,
+    trackDeclarationIntegrateur,
     trackConsultationComprendreAnalyses,
     trackOngletComprendreAnalyses,
     trackClicLienSourceCritere,

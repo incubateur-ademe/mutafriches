@@ -114,6 +114,15 @@ export function construireDeclaration(
   };
 }
 
+// Une déclaration ne compte dans les statistiques que si l'API l'a enregistrée : ni robot
+// (champ piège rempli, réponse factice), ni domaine suspendu.
+export function estDeclarationEnregistree(
+  saisie: SaisieDeclaration,
+  reponse: DeclarationIntegrateurOutput,
+): boolean {
+  return !saisie.telephone && reponse.statut !== StatutIntegrateur.REVOQUE;
+}
+
 export interface ConfirmationDeclaration {
   niveau: "success" | "info" | "warning";
   titre: string;
