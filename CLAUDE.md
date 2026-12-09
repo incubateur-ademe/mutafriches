@@ -167,6 +167,7 @@ Pour **chaque feature identifiée** (un groupe cohérent de modifications, typiq
   | Une route, un DTO d'entrée/sortie ou un guard | `README.md` (tableau des routes), `docs/integration/README.md`, `docs/acces-api-integrateur.md`, la page publique `/documentation-integration` (`apps/ui/src/features/documentation/components/DocumentationApi.tsx`) si la route est ouverte aux intégrateurs, et le DTO Swagger de sortie |
   | La table attributaire (colonnes, règles d'alimentation, route `GET /api/attributaire/sites`) | `docs/table-attributaire.md`, la référence de la route dans `docs/integration/README.md`, `DocumentationApi.tsx`, ADR-0053 si une règle change |
   | Une route appelée par un adapter (ajoutée, renommée, retirée) | Sa sonde dans `API_MONITORING_ENTRIES` (`apps/api/src/donnees-externes/api-monitoring.config.ts`), **dans le même commit** : `api-monitoring.config.spec.ts` casse sinon (ADR-0062, `docs/ops/monitoring-sources-externes.md`) |
+  | Un champ d'enrichissement vérifié par un site témoin (valeur ou nom changé) | L'attendu dans `SITES_TEMOINS` (`apps/api/src/donnees-externes/sites-temoins.config.ts`), **dans le même commit** : sinon le relevé suivant ouvre une issue `site-temoin` (ADR-0064) |
   | Un événement de tracking | `docs/analytics-tracking.md` (les événements vivent dans `evenements_utilisateur` et Metabase ; Matomo n'en reçoit aucun, ADR-0058) |
   | Une commande, un script ou une variable d'environnement | `README.md`, section « Commandes courantes » et « Variables d'environnement » de ce fichier |
   | Un choix d'architecture | ADR dans `docs/adr/` (voir « ADR automatique ») |
@@ -394,7 +395,7 @@ apps/api/src/
 ├── integrateurs/           # Registre des intégrateurs : déclaration, origines autorisées, contact Brevo (ADR-0055)
 ├── partenaires/            # Pages partenaires multisites et export CNIG
 ├── cartofriches/           # Recherche des friches Cartofriches
-├── donnees-externes/       # Registre des imports (IMPORT_DATASETS) et monitoring des APIs
+├── donnees-externes/       # Registre des imports (IMPORT_DATASETS), monitoring des APIs, sites témoins
 ├── conservation/           # Purge des identifiants visiteurs au-delà de 25 mois (ADR-0057)
 ├── metabase/               # Intégration dashboard Metabase
 ├── shared/                 # Services, guards, database, utilitaires partagés
@@ -509,6 +510,7 @@ Toutes les variables sont lues via la classe centralisée **`AppConfig`** (`apps
 | POST /api/integrateurs/declarations | Aucun (formulaires, extension QGIS) | Ouvert | Ouvert, 5 par heure et par IP |
 | POST /evenements | OriginGuard | localhost + Mutafriches | Mutafriches uniquement |
 | POST /api/donnees-externes/apis/refresh | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
+| POST /api/donnees-externes/sites-temoins/:cle/verification | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant), clé du registre uniquement |
 | POST /api/conservation/identifiants-visiteurs/purge | ApiRefreshTokenGuard | Bypass si token absent | `X-Refresh-Token` (temps constant) |
 | GET /api/attributaire/sites | Aucun (lecture publique) | Ouvert | Ouvert, `ThrottlerGuard` global |
 
@@ -681,6 +683,7 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 - `/ppr` a été retirée sans préavis (404 « No endpoint ») et remplacée par `/gaspar/pprn`, `/gaspar/pprt`, `/gaspar/pprm` : le PPR est resté en échec d'août à décembre 2026 sans alerte (ADR-0060). La spec fait foi : `https://www.georisques.gouv.fr/api/v3/api-docs`.
 - Le monitoring classe tout 4xx en `down` : une sonde doit viser un point qui a un résultat (`api-monitoring.config.ts`). Il y a une sonde par route appelée, et une sonde `down` en production ouvre une issue GitHub (ADR-0062).
 - Le même relevé lit `sources_echouees` sur les enrichissements réels de 24 h et ouvre une issue à 30 % d'échec (ADR-0063). La clé de l'issue est le nom de la source : renommer une valeur de `SourceEnrichissement` laisse l'ancienne issue ouverte.
+- Six sites témoins (`SITES_TEMOINS`, `sites-temoins.config.ts`) sont rejoués chaque jour par `enrichirSansTrace` et comparés à leur attendu (ADR-0064). Changer la valeur ou le nom d'un champ qu'un témoin vérifie ouvre une issue `site-temoin` : corriger l'attendu dans le même commit.
 
 ### Fiabilité : sémantique `null` vs `undefined`
 

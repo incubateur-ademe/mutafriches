@@ -41,7 +41,7 @@ mutafriches/
 │   │   │   ├── attributaire/   # Table attributaire publique par commune
 │   │   │   ├── partenaires/    # Pages partenaires multisites et export CNIG
 │   │   │   ├── cartofriches/   # Recherche des friches Cartofriches
-│   │   │   ├── donnees-externes/ # Statut des imports et monitoring des APIs externes
+│   │   │   ├── donnees-externes/ # Statut des imports, monitoring des APIs externes, sites témoins
 │   │   │   ├── stats/          # Endpoint KPIs publics
 │   │   │   ├── metabase/       # Intégration dashboard Metabase
 │   │   │   ├── scripts/        # Imports de référentiels et scripts CLI
@@ -214,6 +214,8 @@ pnpm validate               # Tout vérifier (format + lint + typecheck + test)
 | `/api/donnees-externes/imports` | GET | Statut des imports de référentiels |
 | `/api/donnees-externes/apis` | GET | Dernier état du monitoring des APIs externes (sondes par route, taux d'échec réel des sources sur 24 h) |
 | `/api/donnees-externes/apis/refresh` | POST | Relancer le monitoring des APIs externes (jeton `X-Refresh-Token`, cron quotidien qui ouvre une issue par source en panne) |
+| `/api/donnees-externes/sites-temoins` | GET | Parcelles témoins du monitoring et valeurs attendues |
+| `/api/donnees-externes/sites-temoins/:cle/verification` | POST | Rejouer l'enrichissement d'un site témoin, sans cache ni écriture (jeton `X-Refresh-Token`) |
 | `/api/conservation/identifiants-visiteurs/purge` | POST | Effacer les identifiants visiteurs de plus de 25 mois (jeton `X-Refresh-Token`, cron quotidien) |
 
 ## 🎨 Interface utilisateur

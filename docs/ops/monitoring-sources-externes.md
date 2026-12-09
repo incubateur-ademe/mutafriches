@@ -2,7 +2,7 @@
 
 Chaque jour à 05:00 UTC, le workflow `api-monitoring.yml` relève l'état des APIs externes et des
 référentiels importés. En production, une source en panne ouvre une issue GitHub (ADR-0062,
-ADR-0063).
+ADR-0063, ADR-0064).
 
 ## Ce qui est surveillé
 
@@ -10,11 +10,13 @@ ADR-0063).
 | --- | --- | --- |
 | Une route d'API externe ne répond plus, ou plus au bon format | `POST /api/donnees-externes/apis/refresh` (une sonde par route appelée par un adapter) | `api-externe` |
 | Une source échoue dans les vrais enrichissements, même si sa sonde répond | `echecsReels` du même relevé : `enrichissements.sources_echouees` sur 24 h, hors cache | `api-externe` |
+| Un site témoin ne donne plus la valeur attendue alors que la source a répondu | `POST /api/donnees-externes/sites-temoins/:cle/verification`, un appel par témoin | `site-temoin` |
 | Un référentiel importé a une table vide | `GET /api/donnees-externes/imports` (`rowsInDb` à 0) | `referentiel-vide` |
 | Le relevé lui-même échoue (API injoignable, jeton refusé) | le workflow | `api-externe` |
 
 Voir les alertes en cours :
 [issues ouvertes `api-externe`](https://github.com/incubateur-ademe/mutafriches/issues?q=is%3Aissue+is%3Aopen+label%3Aapi-externe)
+[`site-temoin`](https://github.com/incubateur-ademe/mutafriches/issues?q=is%3Aissue+is%3Aopen+label%3Asite-temoin)
 et [`referentiel-vide`](https://github.com/incubateur-ademe/mutafriches/issues?q=is%3Aissue+is%3Aopen+label%3Areferentiel-vide).
 L'état mesuré est aussi sur la page [`/donnees-utilisees`](https://mutafriches.beta.gouv.fr/donnees-utilisees).
 
@@ -68,6 +70,43 @@ GROUP BY 1 ORDER BY 1;
 Seuil, plancher et fenêtre : `echecs-sources.service.ts`. Limite : une source dont l'échec est lu
 comme une absence n'entre pas dans `sources_echouees` et échappe à cette mesure.
 
+## Sites témoins
+
+Six parcelles de référence (`SITES_TEMOINS`,
+[`sites-temoins.config.ts`](../../apps/api/src/donnees-externes/sites-temoins.config.ts)) sont
+enrichies chaque jour en production par le vrai code, sans cache et sans rien écrire en base, puis
+comparées à leurs valeurs attendues. C'est la seule alerte qui voit une source qui répond sans
+donner le bon résultat (un échec lu comme « aucune zone », par exemple).
+
+| Résultat du témoin | Effet |
+| --- | --- |
+| Conforme | Rien, ou fermeture de l'issue ouverte |
+| En écart : valeur différente ou champ absent, source réussie | Issue ouverte tout de suite, rappel tous les 7 jours |
+| Indéterminé : la source de l'attendu a échoué, ou l'enrichissement n'a pas abouti | Avertissement dans le journal du workflow, aucune issue : la panne relève des sondes et du taux d'échec |
+
+Pour traiter une issue `site-temoin`, enrichir la parcelle indiquée et lire ce que la source
+renvoie. Deux issues possibles :
+
+- l'adapter ou le service lit mal la source : le corriger, l'issue se ferme au relevé suivant ;
+- le terrain a vraiment changé (plan abrogé, zonage révisé, parcelle renumérotée) : corriger
+  l'attendu, ou remplacer la parcelle, dans le registre.
+
+Rejouer un témoin à la main (en local, le jeton n'est pas demandé) :
+
+```
+curl -X POST -H "X-Refresh-Token: $API_REFRESH_TOKEN" \
+  https://mutafriches.beta.gouv.fr/api/donnees-externes/sites-temoins/<clé>/verification
+```
+
+Le scénario de test du workflow (`scenario_test`) ne rejoue pas les témoins : en local, passer
+une liste de résultats avec `--temoins <fichier.json>` (voir « Tester la mécanique des issues »).
+
+Ajouter un témoin : une parcelle dont le résultat est connu et vérifié à la main, des attendus qui
+ne bougent pas avec une mise à jour ordinaire des données (une appartenance, un type de plan, un
+seuil large ; jamais un décompte ni une distance exacte), et la source qui porte chaque champ. Dix
+témoins au plus : chacun rejoue une quarantaine d'appels externes par jour, dont la BDNB une fois
+par mois.
+
 ## Traiter une issue `api-externe`
 
 1. Rejouer l'URL sondée (dans l'issue) avec `curl -i`. Pour une sonde `POST` (API Carto), le
@@ -120,8 +159,9 @@ node .github/scripts/alertes-donnees-externes.mjs --issues \
   --snapshot snapshot.json --github-local /tmp/issues.json --date 2026-12-09T05:00:00Z
 ```
 
-`snapshot.json` est une réponse de `GET /api/donnees-externes/apis` ; `--precedent` et `--imports`
-acceptent de la même façon le relevé de la veille et le statut des imports ; `--dry-run` affiche
+`snapshot.json` est une réponse de `GET /api/donnees-externes/apis` ; `--precedent`, `--imports`
+et `--temoins` acceptent de la même façon le relevé de la veille, le statut des imports et une
+liste de résultats de témoins ; `--dry-run` affiche
 les actions sans les appliquer. Les tests du script : `pnpm test:workflows`.
 
 ## Ajouter une route à un adapter

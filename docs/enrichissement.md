@@ -72,7 +72,8 @@ temps de réponse et forme de la réponse. En production, une sonde en panne ou 
 ouvre une issue GitHub, fermée seule au retour à la normale (ADR-0062). Une route ajoutée à un
 adapter sans sonde casse `pnpm test`. Le même relevé lit `sources_echouees` sur les
 enrichissements réels des 24 dernières heures : une source en échec sur 30 % des appels ou plus
-ouvre aussi une issue (ADR-0063). Exploitation :
+ouvre aussi une issue (ADR-0063). Enfin, six parcelles témoins sont enrichies chaque jour par le
+vrai code, sans cache ni écriture, et comparées à leur résultat connu (ADR-0064). Exploitation :
 [`ops/monitoring-sources-externes.md`](./ops/monitoring-sources-externes.md).
 
 ### Cache

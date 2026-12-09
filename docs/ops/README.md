@@ -13,7 +13,7 @@ d'architecture (pour le déploiement lui-même, voir la section Scalingo du
 | Diagnostiquer une parcelle, compter l'usage, suivre un import | [`scalingo.md`](./scalingo.md#requêtes-de-lecture) |
 | Restaurer un dump en local, purger les caches, migrer        | [`db-local.md`](./db-local.md) |
 | Libérer le port 3000                                         | [`db-local.md`](./db-local.md#port-3000-déjà-pris) |
-| Traiter une issue `api-externe` (sonde, taux d'échec réel) ou `referentiel-vide`, relancer le relevé | [`monitoring-sources-externes.md`](./monitoring-sources-externes.md) |
+| Traiter une issue `api-externe` (sonde, taux d'échec réel), `site-temoin` ou `referentiel-vide`, relancer le relevé | [`monitoring-sources-externes.md`](./monitoring-sources-externes.md) |
 | Remplir ou recalculer la table attributaire                  | [`../table-attributaire.md`](../table-attributaire.md#peuplement) |
 | Ajouter ou mettre à jour un fond de carte Metabase (EPCI)    | [`metabase/README.md`](./metabase/README.md) |
 

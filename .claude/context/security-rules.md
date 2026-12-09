@@ -95,7 +95,10 @@ const response = await firstValueFrom(this.httpService.get(url));
 
 - Jeton `X-Refresh-Token` (= `API_REFRESH_TOKEN`) des tâches planifiées GitHub Actions, comparé
   en temps constant ; refus si le jeton serveur manque, sauf en `development`
-- S'applique à : `POST /api/donnees-externes/apis/refresh`, `POST /api/conservation/identifiants-visiteurs/purge`
+- S'applique à : `POST /api/donnees-externes/apis/refresh`, `POST /api/conservation/identifiants-visiteurs/purge`, `POST /api/donnees-externes/sites-temoins/:cle/verification`
+- La vérification d'un site témoin renvoie un résultat, par exception : la clé ne désigne qu'une
+  parcelle du registre `SITES_TEMOINS`, et rien n'est lu ni écrit en base (ADR-0064). Ne jamais
+  lui faire accepter un identifiant cadastral libre
 - Réservé aux tâches de maintenance idempotentes qui ne renvoient aucune donnée : une route qui
   lit des données ou accepte un paramètre élargissant son effet demande son propre contrôle
 
