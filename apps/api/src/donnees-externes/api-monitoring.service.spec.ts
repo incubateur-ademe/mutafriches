@@ -185,16 +185,30 @@ describe("ApiMonitoringService", () => {
       expect(result.apis[0].error).toContain("HTTP 503");
     });
 
-    it("classe une réponse 4xx comme 'up' (serveur répond)", async () => {
-      // 400 = bad request : le serveur tourne mais nos params sont invalides
-      httpGet.mockReturnValue(of(axiosError(400)));
+    it("classe une réponse 4xx comme 'down' (route retirée ou requête refusée)", async () => {
+      httpGet.mockReturnValue(of(axiosError(404)));
       httpPost.mockReturnValue(of(axiosError(400)));
 
       const result = await service.runHealthCheck();
 
-      expect(result.summary.up).toBe(API_MONITORING_ENTRIES.length);
-      expect(result.summary.down).toBe(0);
-      expect(result.apis[0].httpStatus).toBe(400);
+      expect(result.summary.down).toBe(API_MONITORING_ENTRIES.length);
+      expect(result.summary.up).toBe(0);
+      const sondeGet = result.apis.find((a) => a.httpStatus === 404);
+      const sondePost = result.apis.find((a) => a.httpStatus === 400);
+      expect(sondeGet?.error).toContain("HTTP 404");
+      expect(sondePost?.error).toContain("HTTP 400");
+    });
+
+    it("signale un quota épuisé (429) comme 'down'", async () => {
+      httpGet.mockReturnValue(of(axiosError(429)));
+      httpPost.mockReturnValue(of(axiosOk()));
+
+      const result = await service.runHealthCheck();
+
+      const enQuota = result.apis.filter((a) => a.httpStatus === 429);
+      expect(enQuota.length).toBeGreaterThan(0);
+      expect(enQuota.every((a) => a.status === "down")).toBe(true);
+      expect(enQuota[0].error).toContain("Quota");
     });
 
     it("classe un timeout / erreur réseau comme 'down'", async () => {

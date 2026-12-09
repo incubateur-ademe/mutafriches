@@ -287,16 +287,15 @@ export class RisquesNaturelsEnrichissementService {
     }
   }
 
-  /**
-   * Récupère l'exposition PPR (Plans de Prévention des Risques)
-   */
+  // Seuls les PPR naturels couvrant l'inondation comptent pour ce critère (ADR-0060)
   private async getPpr(coordonnees: { latitude: number; longitude: number }): Promise<boolean> {
     try {
       const result = await this.pprService.getPpr({
         latitude: coordonnees.latitude,
         longitude: coordonnees.longitude,
+        familles: ["naturel"],
       });
-      return result.success && result.data ? result.data.exposition : false;
+      return result.success && result.data ? result.data.expositionInondation : false;
     } catch (error) {
       this.logger.error("Erreur lors de la recuperation PPR:", error);
       throw error;

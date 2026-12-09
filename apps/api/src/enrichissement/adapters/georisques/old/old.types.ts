@@ -41,6 +41,16 @@ export interface OldItem {
 export type OldApiResponse = OldItem[];
 
 /**
+ * Enveloppe renvoyée en HTTP 404 quand le point n'est soumis à aucune obligation
+ */
+export interface OldReponseSansResultat {
+  results: number;
+  data: null;
+  response_code: number;
+  message: string;
+}
+
+/**
  * Résultat OLD normalisé pour Mutafriches
  */
 export interface OldResultNormalized {

@@ -132,11 +132,12 @@ function getApiSummary(key: string, data: Record<string, unknown>): string {
     }
     case "ppr": {
       const n = data.nombrePpr as number | undefined;
-      const actifs = data.pprActifs as number | undefined;
-      const types = data.typesRisquesUniques as string[] | undefined;
-      if (!n) return "Aucun PPR";
-      const parts = [`${n} PPR (${actifs ?? 0} actifs)`];
-      if (types?.length) parts.push(types.join(", "));
+      const modeles = data.modelesProcedure as string[] | undefined;
+      const inondation = data.expositionInondation as boolean | undefined;
+      if (!n) return "Aucun PPR sur le site";
+      const parts = [`${n} PPR`];
+      if (modeles?.length) parts.push(modeles.join(", "));
+      parts.push(inondation ? "couvre l'inondation" : "hors inondation");
       return parts.join(" | ");
     }
     case "old": {

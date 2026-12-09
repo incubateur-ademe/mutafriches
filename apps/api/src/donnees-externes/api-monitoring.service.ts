@@ -148,7 +148,7 @@ export class ApiMonitoringService {
         entry.healthCheckMethod === "POST"
           ? this.httpService.post(entry.healthCheckUrl, entry.healthCheckPayload ?? {}, {
               timeout: REQUEST_TIMEOUT_MS,
-              validateStatus: () => true, // ne throw pas sur 4xx / 5xx
+              validateStatus: () => true, // ne throw pas sur 4xx / 5xx : classés par classifyResponse
             })
           : this.httpService.get(entry.healthCheckUrl, {
               timeout: REQUEST_TIMEOUT_MS,
@@ -172,21 +172,20 @@ export class ApiMonitoringService {
     elapsed: number,
   ): ApiHealthItem {
     const httpStatus = response.status;
-    // 2xx ou 4xx => le serveur a répondu, l'API tourne (les 4xx sont attendus sur
-    // certains endpoints qui exigent des paramètres précis qu'on ne fournit pas).
-    // 5xx ou autres => l'API est en panne.
-    const serverResponded = httpStatus >= 200 && httpStatus < 500;
-    if (!serverResponded) {
-      return this.toHealthItem(
-        entry,
-        "down",
-        httpStatus,
-        elapsed,
-        `Erreur serveur (HTTP ${httpStatus})`,
-      );
+    // Chaque sonde est écrite pour répondre 2xx : un 4xx signale une route retirée, une requête
+    // devenue invalide ou un quota épuisé, donc une source inutilisable pour l'enrichissement.
+    if (httpStatus < 200 || httpStatus >= 400) {
+      return this.toHealthItem(entry, "down", httpStatus, elapsed, this.libelleErreur(httpStatus));
     }
     const status: ApiHealthStatus = elapsed < SLOW_THRESHOLD_MS ? "up" : "slow";
     return this.toHealthItem(entry, status, httpStatus, elapsed, null);
+  }
+
+  private libelleErreur(httpStatus: number): string {
+    if (httpStatus === 404) return "Route introuvable ou sans résultat (HTTP 404)";
+    if (httpStatus === 429) return "Quota ou limite de débit atteint (HTTP 429)";
+    if (httpStatus >= 500) return `Erreur serveur (HTTP ${httpStatus})`;
+    return `Requête refusée (HTTP ${httpStatus})`;
   }
 
   /**

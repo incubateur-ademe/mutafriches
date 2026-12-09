@@ -4,12 +4,14 @@ import { HttpService } from "@nestjs/axios";
 import { firstValueFrom } from "rxjs";
 import { ApiResponse } from "../../shared/api-response.types";
 import {
+  PPR_FAMILLES,
+  PPR_MODELES_INONDATION,
   PprApiResponse,
+  PprFamille,
+  PprItem,
+  PprNormalized,
   PprResultNormalized,
   PprSearchParams,
-  PprNormalized,
-  PprItem,
-  PprCodeEtat,
 } from "./ppr.types";
 import {
   GEORISQUES_API_BASE_URL,
@@ -18,10 +20,16 @@ import {
   GEORISQUES_TIMEOUT_MS,
 } from "../georisques.constants";
 
-/**
- * Service pour l'API PPR (Plan de Prévention des Risques)
- * ⚠️ ATTENTION: API est marquée comme OBSOLETE dans la documentation GeoRisques
- */
+const ROUTES_PAR_FAMILLE: Record<PprFamille, string> = {
+  naturel: GEORISQUES_ENDPOINTS.PPRN,
+  technologique: GEORISQUES_ENDPOINTS.PPRT,
+  minier: GEORISQUES_ENDPOINTS.PPRM,
+};
+
+// Un point n'est couvert que par une poignée de plans : une page suffit
+const TAILLE_PAGE_PPR = 100;
+
+// PPR dont le zonage réglementaire contient le point. Remplace /ppr, retirée par GeoRisques (ADR-0060).
 @Injectable()
 export class PprService {
   private readonly logger = new Logger(PprService.name);
@@ -29,94 +37,39 @@ export class PprService {
 
   constructor(private readonly httpService: HttpService) {
     this.baseUrl = getAppConfig().externalApis.georisquesUrl ?? GEORISQUES_API_BASE_URL;
-
-    this.logger.warn(
-      "Le service PPR utilise une API marquée comme OBSOLETE par GeoRisques. " +
-        "Considérez l'utilisation d'alternatives si disponibles.",
-    );
   }
 
-  /**
-   * Récupère les PPR (Plans de Prévention des Risques) pour une localisation
-   */
   async getPpr(params: PprSearchParams): Promise<ApiResponse<PprResultNormalized>> {
     const startTime = Date.now();
+    const familles = params.familles ?? PPR_FAMILLES;
 
     try {
-      const url = `${this.baseUrl}${GEORISQUES_ENDPOINTS.PPR}`;
-      const latlon = `${params.longitude},${params.latitude}`;
-      const rayon = params.rayon || 1000; // Rayon par défaut de 1000m
+      // Une famille en échec fait échouer l'ensemble : un résultat partiel passerait pour « aucun PPR »
+      const parFamille = await Promise.all(
+        familles.map((famille) => this.recupererFamille(famille, params)),
+      );
+      const ppr = parFamille.flat();
 
-      const queryParams: Record<string, string | number> = {
-        latlon,
-        rayon,
+      const normalized: PprResultNormalized = {
+        exposition: ppr.length > 0,
+        expositionInondation: ppr.some((p) => p.concerneInondation),
+        nombrePpr: ppr.length,
+        ppr,
+        modelesProcedure: [...new Set(ppr.map((p) => p.modeleProcedure))],
+        source: GEORISQUES_SOURCES.PPR,
+        dateRecuperation: new Date().toISOString(),
       };
-
-      // Ajouter les filtres optionnels
-      if (params.codeEtat) {
-        queryParams.code_etat = params.codeEtat;
-      }
-      if (params.codeRisque) {
-        queryParams.code_risque = params.codeRisque;
-      }
-
-      this.logger.debug(
-        `Appel API PPR: ${url}?latlon=${latlon}&rayon=${rayon}` +
-          `${params.codeEtat ? `&code_etat=${params.codeEtat}` : ""}` +
-          `${params.codeRisque ? `&code_risque=${params.codeRisque}` : ""}`,
-      );
-
-      const response = await firstValueFrom(
-        this.httpService.get<PprApiResponse>(url, {
-          params: queryParams,
-          timeout: GEORISQUES_TIMEOUT_MS,
-        }),
-      );
-
-      const data = response.data;
-
-      // Gérer les réponses vides (pas de PPR)
-      if (!data || !data.data || data.data.length === 0) {
-        this.logger.log(
-          `Aucun PPR pour lat=${params.latitude.toFixed(5)}, lon=${params.longitude.toFixed(5)}, rayon=${rayon}m`,
-        );
-
-        const normalized: PprResultNormalized = {
-          exposition: false,
-          nombrePpr: 0,
-          ppr: [],
-          typesRisquesUniques: [],
-          pprActifs: 0,
-          pprPrescrits: 0,
-          pprAbroges: 0,
-          communesConcernees: [],
-          source: GEORISQUES_SOURCES.PPR,
-          dateRecuperation: new Date().toISOString(),
-        };
-
-        return {
-          success: true,
-          data: normalized,
-          source: GEORISQUES_SOURCES.PPR,
-          responseTimeMs: Date.now() - startTime,
-        };
-      }
-
-      // Normalisation des données
-      const normalized = this.normalizePprData(data);
-
-      const responseTimeMs = Date.now() - startTime;
 
       this.logger.log(
         `PPR: lat=${params.latitude.toFixed(5)}, lon=${params.longitude.toFixed(5)} → ` +
-          `${normalized.nombrePpr} PPR (${normalized.pprActifs} actifs, ${normalized.pprPrescrits} prescrits)`,
+          `${normalized.nombrePpr} PPR (${normalized.modelesProcedure.join(", ") || "aucun"})`,
       );
 
       return {
         success: true,
         data: normalized,
         source: GEORISQUES_SOURCES.PPR,
-        responseTimeMs,
+        responseTimeMs: Date.now() - startTime,
       };
     } catch (error) {
       const responseTimeMs = Date.now() - startTime;
@@ -136,64 +89,45 @@ export class PprService {
     }
   }
 
-  /**
-   * Normalise les données brutes de l'API PPR
-   */
-  private normalizePprData(data: PprApiResponse): PprResultNormalized {
-    const items = data.data || [];
+  private async recupererFamille(
+    famille: PprFamille,
+    params: PprSearchParams,
+  ): Promise<PprNormalized[]> {
+    const url = `${this.baseUrl}${ROUTES_PAR_FAMILLE[famille]}`;
 
-    // Normaliser chaque PPR
-    const pprNormalises = items.map((item) => this.normalizePpr(item));
+    const response = await firstValueFrom(
+      this.httpService.get<PprApiResponse>(url, {
+        params: {
+          longitude: params.longitude,
+          latitude: params.latitude,
+          page_size: TAILLE_PAGE_PPR,
+        },
+        timeout: GEORISQUES_TIMEOUT_MS,
+      }),
+    );
 
-    // Extraire les types de risques uniques
-    const typesRisquesUniques = [...new Set(items.map((item) => item.risque.libelle_risque))];
+    const data = response.data as PprApiResponse | undefined;
+    if (!data || !Array.isArray(data.content)) {
+      throw new Error(`Réponse PPR inattendue pour la famille ${famille}`);
+    }
 
-    // Extraire les communes concernées
-    const communesConcernees = [...new Set(items.map((item) => item.libelle_commune))];
-
-    // Compter les PPR par état
-    const pprActifs = pprNormalises.filter((p) => p.estActif).length;
-    const pprPrescrits = pprNormalises.filter((p) => p.codeEtat === PprCodeEtat.PRESCRIT).length;
-    const pprAbroges = pprNormalises.filter((p) => p.codeEtat === PprCodeEtat.ABROGE).length;
-
-    return {
-      exposition: items.length > 0,
-      nombrePpr: items.length,
-      ppr: pprNormalises,
-      typesRisquesUniques,
-      pprActifs,
-      pprPrescrits,
-      pprAbroges,
-      communesConcernees,
-      source: GEORISQUES_SOURCES.PPR,
-      dateRecuperation: new Date().toISOString(),
-    };
+    return data.content.map((item) => this.normalizePpr(item, famille));
   }
 
-  /**
-   * Normalise un PPR individuel
-   */
-  private normalizePpr(item: PprItem): PprNormalized {
-    // Déterminer si le PPR est actif
-    const estActif =
-      item.etat.code_etat === PprCodeEtat.APPROUVE ||
-      item.etat.code_etat === PprCodeEtat.APPLIQUE_PAR_ANTICIPATION;
-
-    // Extraire les classes d'aléa
-    const classesAlea = (item.risque.classes_alea || []).map((c) => c.libelle);
-
+  private normalizePpr(item: PprItem, famille: PprFamille): PprNormalized {
     return {
-      idGaspar: item.id_gaspar,
-      nom: item.nom_ppr,
-      etat: item.etat.libelle_etat,
-      codeEtat: item.etat.code_etat,
-      typeRisque: item.risque.libelle_risque,
-      codeRisque: item.risque.code_risque,
-      classesAlea,
-      commune: item.libelle_commune,
-      dateApprobation: item.date_approbation || null,
-      dateFinValidite: item.date_fin_validite || null,
-      estActif,
+      idGaspar: item.idGaspar,
+      nom: item.libPpr,
+      famille,
+      modeleProcedure: item.modeleProcedure,
+      concerneInondation: PPR_MODELES_INONDATION.includes(item.modeleProcedure),
+      enRevision: item.etatRevision === true,
+      zonesReglementaires: (item.zonageReglementaire?.listTypeReg ?? []).map((zone) => ({
+        code: zone.code,
+        libelle: zone.libelle,
+        nom: zone.nom,
+      })),
+      dateModification: item.dateModification ?? null,
     };
   }
 }

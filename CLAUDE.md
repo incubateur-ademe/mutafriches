@@ -673,6 +673,12 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 - Vérifier depuis un conteneur (le quota est celui de l'IP du conteneur) : `scalingo --region osc-secnum-fr1 --app mutafriches run "curl -si '<url BDNB>' | grep -i x-quota"`. Un appel réussi consomme 1 requête.
 - La surface bâtie est servie par `SurfaceBatieService` : cache `cache_bdnb_parcelles` (30 jours), puis appels groupés `in.(…)`. Les pannes de 2026 (fin juillet à mi-août, fin août à mi-septembre) étaient un quota épuisé par la pré-chauffe, pas des rafales. **Ne pas rappeler la BDNB en boucle pour tester** : vieillir `date_recuperation` pour forcer un recalcul.
 
+### GéoRisques : un 404 n'est pas toujours une panne, et une route peut disparaître
+
+- `/old` répond **404 « Pas de résultat trouvé »** quand le point n'est soumis à aucune obligation de débroussaillement : `OldService` le lit comme une absence, sur la foi de `response_code: 404` dans le corps. Les autres routes répondent 200 avec une liste vide.
+- `/ppr` a été retirée sans préavis (404 « No endpoint ») et remplacée par `/gaspar/pprn`, `/gaspar/pprt`, `/gaspar/pprm` : le PPR est resté en échec d'août à décembre 2026 sans alerte (ADR-0060). La spec fait foi : `https://www.georisques.gouv.fr/api/v3/api-docs`.
+- Le monitoring classe tout 4xx en `down` : une sonde doit viser un point qui a un résultat (`api-monitoring.config.ts`).
+
 ### Fiabilité : sémantique `null` vs `undefined`
 
 - `null` = recherche effectuée, aucun résultat → **compte comme renseigné** (contribue à la fiabilité)

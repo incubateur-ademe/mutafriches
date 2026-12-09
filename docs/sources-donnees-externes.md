@@ -244,7 +244,7 @@ La zone ABC de la commune qualifie la tension du marché du logement et pondère
 
 - Aléa retrait-gonflement des argiles (niveau d'exposition)
 - Cavités souterraines à proximité (rayon 1 km)
-- Zones inondables : TRI, atlas des zones inondables (AZI), PAPI, PPR inondation
+- Zones inondables : TRI, atlas des zones inondables (AZI), PAPI, plan de prévention des risques naturels couvrant le site et l'inondation (PPR inondation, littoral ou multirisque)
 
 **Traitement dans l'algorithme**
 
