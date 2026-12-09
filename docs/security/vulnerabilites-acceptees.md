@@ -392,3 +392,27 @@ vitest compile par `@swc/core`. À retirer quand `@swc/cli` déclarera `minimatc
 
 Borner le plancher v3 ramène aussi `fork-ts-checker-webpack-plugin` (qui déclare `^3.0.4`) de
 11.0.9 à 3.1.5 : il revient dans sa majeure, hors des deux plages vulnérables.
+
+---
+
+## Audit du 2026-12-09 — outillage de développement
+
+**Déclencheur** : revue du groupe Dependabot #300 ; avis publié le 2026-12-04 (alerte Dependabot
+172 sur `main`).
+**État initial** (`main` après #300) : `pnpm audit --prod` propre ; `pnpm audit` → 1 low
+(`minimatch`, 8 chemins).
+**État final** : `pnpm audit --prod` et `pnpm audit` → `No known vulnerabilities found`.
+
+### Outillage de développement — 1 corrigée
+
+| Paquet | Sévérité | Avis | Chemin | Correction |
+|--------|----------|------|--------|------------|
+| `minimatch` | low | GHSA-3924-r96c-gp9w (cache partagé des motifs empoisonnable par une clé `__proto__` dans les options) | `.>@typescript-eslint/…>typescript-estree>minimatch`, `apps__api>@swc/cli>minimatch`, `apps__api>@nestjs/cli>@swc/cli>minimatch` (11.0.9) | Override `minimatch@>=11.0.0 <11.0.10` `>=11.0.10 <12` et plancher de `@swc/cli>minimatch` relevé à `>=11.0.10` : 11.0.9 → **11.0.11** |
+
+L'avis vise `>=11.0.6 <=11.0.9`, plage où tombait le plancher `>=11.0.8` posé le 2026-12-04.
+`typescript-eslint` déclare `^11.0.1`, qui couvre le correctif, mais `pnpm update -r minimatch`
+ne re-résout pas ce transitif : d'où l'override, borné à la majeure. À retirer quand
+`typescript-eslint` déclarera `minimatch` `>=11.0.10`.
+
+Lint et outillage de build uniquement, sur nos propres motifs et sans option venue de
+l'extérieur ; absent du conteneur déployé.
