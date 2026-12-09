@@ -294,14 +294,23 @@ export function createMockMonApiService(): MockMonApiService {
 }
 ```
 
-### 7. Enregistrer l'import (référentiel local uniquement)
+### 7. Sonder chaque route (API externe)
+
+Écrire chaque route en littéral commençant par `/` (ou en constante, comme `GEORISQUES_ENDPOINTS`),
+puis ajouter une sonde par route à `API_MONITORING_ENTRIES`
+(`donnees-externes/api-monitoring.config.ts`) : mêmes paramètres que l'adapter, point de test qui a
+un résultat, `reponseAttendue` (clé lue par l'adapter). Sans elle,
+`api-monitoring.config.spec.ts` casse ; avec elle, une panne en production ouvre une issue GitHub
+(ADR-0062).
+
+### 8. Enregistrer l'import (référentiel local uniquement)
 
 Si le domaine lit une table `raw_*` alimentée par un script `db:xxx:import`, ajouter l'entrée dans
 `IMPORT_DATASETS` (`donnees-externes/imports.registry.ts` : `countTable`, `script`, `source`). Sans
 elle, le `postdeploy` (`import-all`, ADR-0050) n'importe jamais la table ; le test
 `imports.registry.spec.ts` casse si l'entrée manque.
 
-### 8. Mettre à jour les types partagés
+### 9. Mettre à jour les types partagés
 
 Dans `packages/shared-types/`, ajouter le nouveau champ au type d'enrichissement si nécessaire.
 
@@ -315,6 +324,7 @@ Dans `packages/shared-types/`, ajouter le nouveau champ au type d'enrichissement
 - [ ] Les erreurs sont gérées (source échouée + champ manquant)
 - [ ] Le service est câblé dans le module et l'orchestrateur
 - [ ] Si référentiel local : entrée dans `IMPORT_DATASETS` (import au déploiement)
+- [ ] Si API externe : une sonde par route dans `API_MONITORING_ENTRIES`
 - [ ] Les tests unitaires couvrent : succès, échec API, prérequis manquants
 - [ ] Les types sont correctement castés (`as Type`)
 - [ ] Pas de secrets en dur

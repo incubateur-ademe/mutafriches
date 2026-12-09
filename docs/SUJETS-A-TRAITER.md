@@ -55,6 +55,24 @@ Format d'une entrée :
 - **Écarté parce que** : le test préprod (site Setec) a d'abord buté sur une 413, corrigée par #221 ; le temps de réponse n'a jamais été mesuré
 - **Préalable** : rejouer le calcul en préprod et vérifier qu'il reste sous le délai du routeur Scalingo
 
+### Sondes qui vérifient un résultat, pas seulement une forme
+
+- **Origine** : ADR-0062 (alerte par issue GitHub)
+- **Écarté parce que** : la sonde contrôle le statut HTTP et la clé de premier niveau ; une couche vidée de ses données ou un champ renommé plus bas répond toujours « conforme ». Sur 38 sondes, la plupart visent Paris, où plusieurs routes ne renvoient aucun objet (ZNIEFF, PNR, cavités…)
+- **Préalable** : choisir pour chaque route un point de test stable qui a un résultat, puis exiger une liste non vide et les champs lus par l'adapter
+
+### Sources externes hors adapters non sondées
+
+- **Origine** : ADR-0062 ; le garde-fou ne lit que `apps/api/src/enrichissement/adapters/`
+- **Écarté parce que** : hors enrichissement. Restent sans sonde l'API Données foncières du Cerema (`cartofriches/`, instance de préproduction), le géocodage inverse de la BAN (`partenaires/ban-reverse.util.ts`) et les téléchargements des scripts d'import (data.gouv.fr, France Chaleur Urbaine)
+- **Préalable** : décider si une panne de ces sources mérite une issue ; étendre alors le registre et le garde-fou à ces dossiers
+
+### Alerter sur un import en échec dont la table n'est pas vide
+
+- **Origine** : ADR-0062 ; seule une table vide ouvre une issue `referentiel-vide`
+- **Écarté parce que** : un import en échec (`hasFailedImport`) sur une table déjà remplie laisse un millésime ancien mais utilisable, et le statut `failed` reste affiché jusqu'au prochain import réussi
+- **Préalable** : savoir distinguer un échec récent d'un ancien (date du dernier import réussi par référentiel)
+
 ### Retirer `ALLOWED_INTEGRATOR_ORIGINS`
 
 - **Origine** : ADR-0055 (registre des intégrateurs en base)

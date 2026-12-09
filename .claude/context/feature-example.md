@@ -335,6 +335,7 @@ export interface EnrichissementOutput {
 - [ ] Champ ajouté au DTO de sortie
 - [ ] Mock ajouté dans `__test-helpers__/`
 - [ ] Si la source est un référentiel local (`raw_*`) : entrée dans `IMPORT_DATASETS` (import au déploiement, ADR-0050)
+- [ ] Une sonde par route appelée dans `API_MONITORING_ENTRIES` (issue GitHub en cas de panne, ADR-0062)
 
 ### Tests
 
