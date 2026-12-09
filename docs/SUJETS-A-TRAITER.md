@@ -61,6 +61,18 @@ Format d'une entrée :
 - **Écarté parce que** : la sonde contrôle le statut HTTP et la clé de premier niveau ; une couche vidée de ses données ou un champ renommé plus bas répond toujours « conforme ». Sur 38 sondes, la plupart visent Paris, où plusieurs routes ne renvoient aucun objet (ZNIEFF, PNR, cavités…)
 - **Préalable** : choisir pour chaque route un point de test stable qui a un résultat, puis exiger une liste non vide et les champs lus par l'adapter
 
+### Sondes ZAER qui rejouent la requête de l'adapter
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : les deux sondes ZAER font un `GET` sans filtre spatial, l'adapter un `POST` XML avec un filtre `Intersects` (ADR-0038). Si le fournisseur casse le `POST` ou le filtre en gardant le `GET`, la sonde reste verte. Le monitoring ne sait envoyer qu'un corps JSON
+- **Préalable** : permettre à une sonde d'envoyer un corps XML, puis reprendre la requête de `zaer-wfs.service.ts` sur un point de test
+
+### Fraîcheur du relevé précédent dans la confirmation d'une panne
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : une panne peut-être passagère (5xx, délai dépassé) n'ouvre une issue que si le relevé précédent était déjà en panne, sans contrôle de sa date (`checkedAt`). Après plusieurs jours sans relevé, un ancien état en panne confirme à tort ; un relevé manuel intermédiaire au vert retarde l'ouverture d'un jour
+- **Préalable** : constater un faux positif ou un retard réel en production avant d'ajouter une fenêtre de fraîcheur
+
 ### Un appel en échec lu comme une absence, hors API Carto Nature
 
 - **Origine** : ADR-0061 (trois routes en 404 lues comme « aucune zone » depuis novembre 2025) et #302 (`/ppr` retirée, PPR lu comme absent six mois)

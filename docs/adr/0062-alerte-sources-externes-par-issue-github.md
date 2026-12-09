@@ -21,8 +21,8 @@ Un monitoring existait pourtant (`API_MONITORING_ENTRIES`, `ApiMonitoringService
 ## Décision
 
 > Nous sondons chaque route appelée par un adapter d'enrichissement, et le workflow quotidien
-> tient une issue GitHub par source en panne en production : ouverte à la panne, rappelée une
-> fois par semaine, fermée seule au retour à la normale.
+> tient une issue GitHub par source en panne en production : ouverte à la panne, fermée seule au
+> retour à la normale.
 
 - **Une sonde par route.** `API_MONITORING_ENTRIES` passe de 29 à 38 sondes. Le garde-fou
   `api-monitoring.config.spec.ts` lit les sources des adapters (littéraux de chemin, URL
@@ -33,11 +33,10 @@ Un monitoring existait pourtant (`API_MONITORING_ENTRIES`, `ApiMonitoringService
   portant la clé que l'adapter lit (`features`, `data`, `results`…). Un 200 sans cette forme est
   classé `down` : une page de maintenance ou un changement de format ne passe plus pour un succès.
 - **Issues.** `.github/scripts/alertes-donnees-externes.mjs` relève l'API puis synchronise les
-  issues, reconnues par un marqueur caché dans leur corps (clé de la source, nature de la panne,
-  date de la dernière note) :
+  issues, reconnues par un marqueur caché dans leur corps (type d'alerte et clé de la source) :
   - une 4xx ou un format inattendu ouvre l'issue au premier relevé ; un 5xx, un 408, un 429, un
     délai dépassé ou une erreur réseau seulement si le relevé précédent était déjà en panne ;
-  - issue déjà ouverte : une note si la panne change de nature, sinon un rappel tous les 7 jours ;
+  - issue déjà ouverte : rien n'est écrit tant que la panne dure, l'état du jour est sur la page ;
   - la sonde répond de nouveau, ou a été retirée du registre : note puis fermeture.
 - **Périmètre.** Production seulement. Le staging reste relevé pour sa page, sans issue : il
   interroge les mêmes fournisseurs et doublerait chaque alerte. Le statut `slow` n'ouvre rien et
@@ -45,8 +44,8 @@ Un monitoring existait pourtant (`API_MONITORING_ENTRIES`, `ApiMonitoringService
   d'un jour à l'autre.
 - **Deux alertes de plus, même mécanique.** Un référentiel dont la table est vide en production
   (`GET /api/donnees-externes/imports`, libellé `referentiel-vide`) et un relevé de production
-  impossible (API injoignable, jeton refusé), sans quoi le monitoring pourrait s'éteindre en
-  silence.
+  impossible (API injoignable, jeton refusé, relevé des référentiels en échec, variable ou
+  secret absent), sans quoi le monitoring pourrait s'éteindre en silence.
 - **Permissions.** `issues: write` sur le seul job de production, `contents: read` pour lire le
   script. Une issue ne contient que des champs déjà publics (`GET /api/donnees-externes/apis`).
 
@@ -87,14 +86,17 @@ Un monitoring existait pourtant (`API_MONITORING_ENTRIES`, `ApiMonitoringService
   `GEORISQUES_ENDPOINTS` et `ENEDIS_ROUTES`.
 - La forme n'est contrôlée qu'au premier niveau : un champ renommé à l'intérieur d'un objet, ou
   une couche vidée de ses données, reste invisible (cf. `docs/SUJETS-A-TRAITER.md`).
-- 37 requêtes par relevé au lieu de 23, dont une seule vers la BDNB (garde-fou dédié).
+- 38 requêtes par relevé au lieu de 29, dont une seule vers la BDNB (garde-fou dédié).
 - Supprimer le marqueur du corps d'une issue la fait ignorer : une seconde issue serait ouverte.
+- Une issue ouverte ne reçoit aucun rappel : rappels hebdomadaires et note de changement de
+  panne ont été retirés après revue, trop de mécanique pour l'équipe. Une panne longue se suit
+  dans la liste des issues ouvertes.
 
 ### Migration
 
 - Le premier relevé après déploiement ouvre une issue pour chaque sonde alors en panne.
-- Tester sans toucher aux vraies issues : lancer le workflow à la main avec `scenario_test`
-  (`panne` deux fois, puis `retablissement`), sous le libellé `api-externe-test`.
+- Tester sans toucher aux vraies issues : `pnpm test:workflows`, ou le script en local sur un
+  faux dépôt d'issues (`--github-local`, cf. doc d'exploitation).
 
 ## Liens
 
