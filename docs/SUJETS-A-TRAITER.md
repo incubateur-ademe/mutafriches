@@ -172,6 +172,12 @@ Format d'une entrée :
 - **Écarté parce que** : les 431 zones d'activité des départements 97x sont stockées dans Fusac avec des coordonnées hors Lambert-93 malgré le SRID déclaré ; le critère reste indisponible (donc hors fiabilité) pour ces sites
 - **Préalable** : identifier la projection réelle de chaque territoire dans le GeoPackage, reprojeter, vérifier sur un site connu, puis retirer le filtre `NOT LIKE '97%'` et la garde du service
 
+### Couverture de l'outre-mer par les sources d'enrichissement
+
+- **Origine** : correctif du code INSEE des parcelles d'outre-mer (décembre 2026), toutes en échec au cadastre de novembre 2025 à décembre 2026
+- **Écarté parce que** : aucune analyse d'outre-mer n'aboutissait, donc les autres sources n'y ont jamais été éprouvées. Sur la parcelle testée (`97416000EL0140`, Saint-Pierre de La Réunion), ZAE et zones de contrainte Enedis sont en échec, transports et raccordement électrique reviennent vides : absence réelle ou référentiel sans l'outre-mer, rien ne le dit encore
+- **Préalable** : après déploiement, relire `sources_echouees` et les champs vides des enrichissements d'outre-mer par source, puis traiter chaque source à part (périmètre du référentiel, projection, ou critère à laisser indisponible plutôt qu'à « non »)
+
 ### Maquettes Figma « Locaux d'activité »
 
 - **Origine** : #226
