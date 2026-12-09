@@ -189,7 +189,9 @@ describe("API_MONITORING_ENTRIES — cohérence avec les routes des adapters", (
   });
 
   it("ne sonde la BDNB qu'une fois par cycle (quota mensuel par IP)", () => {
-    const sondesBdnb = API_MONITORING_ENTRIES.filter((e) => e.healthCheckUrl.includes("bdnb.io"));
+    const sondesBdnb = API_MONITORING_ENTRIES.filter(
+      (e) => new URL(e.healthCheckUrl).hostname === "api.bdnb.io",
+    );
     expect(sondesBdnb).toHaveLength(1);
   });
 });
