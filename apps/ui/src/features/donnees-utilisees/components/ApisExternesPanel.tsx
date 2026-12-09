@@ -51,6 +51,14 @@ function groupByCategory(
   return Array.from(groups.entries()).map(([category, items]) => ({ category, items }));
 }
 
+// Avec une ligne par route, le décompte par groupe évite de parcourir tout le tableau
+function resumeGroupe(items: ApiHealthItem[]): string {
+  const routes = `${items.length} route${items.length > 1 ? "s" : ""}`;
+  const enPanne = items.filter((item) => item.status === "down").length;
+  if (enPanne === 0) return routes;
+  return `${routes}, dont ${enPanne} indisponible${enPanne > 1 ? "s" : ""}`;
+}
+
 export function ApisExternesPanel() {
   const [snapshot, setSnapshot] = useState<ApiMonitoringSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,11 +109,11 @@ export function ApisExternesPanel() {
       {snapshot && snapshot.checkedAt && nonTestees > 0 && (
         <div className="fr-alert fr-alert--info fr-mb-4w">
           <h3 className="fr-alert__title">
-            {nonTestees} API{nonTestees > 1 ? "s" : ""} non encore vérifiée
+            {nonTestees} route{nonTestees > 1 ? "s" : ""} non encore vérifiée
             {nonTestees > 1 ? "s" : ""}
           </h3>
           <p>
-            Ces sources ont été ajoutées depuis le dernier cycle de health-check. Elles seront
+            Ces routes ont été ajoutées depuis le dernier cycle de health-check. Elles seront
             mesurées au prochain passage quotidien.
           </p>
         </div>
@@ -114,7 +122,7 @@ export function ApisExternesPanel() {
       {snapshot && snapshot.checkedAt && apisDown.length > 0 && (
         <div className="fr-alert fr-alert--warning fr-mb-4w">
           <h3 className="fr-alert__title">
-            {apisDown.length} API{apisDown.length > 1 ? "s" : ""} en panne
+            {apisDown.length} route{apisDown.length > 1 ? "s" : ""} en panne
           </h3>
           <ul>
             {apisDown.map((api) => (
@@ -145,9 +153,9 @@ export function ApisExternesPanel() {
               <div className="fr-table__content">
                 <table>
                   <caption>
-                    APIs externes interrogées pour enrichir automatiquement les analyses
+                    Routes des APIs externes interrogées pour enrichir automatiquement les analyses
                     <div className="fr-table__caption__desc">
-                      Résultat du dernier health-check journalier (
+                      Une ligne par route appelée. Résultat du dernier health-check journalier (
                       <a
                         href="https://github.com/incubateur-ademe/mutafriches/actions/workflows/api-monitoring.yml"
                         target="_blank"
@@ -155,7 +163,15 @@ export function ApisExternesPanel() {
                       >
                         cron GitHub Actions
                       </a>
-                      ).
+                      ). Une route indisponible en production ouvre une{" "}
+                      <a
+                        href="https://github.com/incubateur-ademe/mutafriches/issues?q=is%3Aissue+is%3Aopen+label%3Aapi-externe"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        issue GitHub
+                      </a>
+                      .
                     </div>
                   </caption>
                   <thead>
@@ -174,6 +190,9 @@ export function ApisExternesPanel() {
                           style={{ backgroundColor: "var(--background-alt-grey)" }}
                         >
                           {group.category}
+                          <span className="fr-text--sm fr-text--regular fr-ml-1w">
+                            {resumeGroupe(group.items)}
+                          </span>
                         </th>
                       </tr>
                       {group.items.map((api) => (
@@ -188,7 +207,7 @@ export function ApisExternesPanel() {
                               <strong>{api.name}</strong>
                             </a>
                           </td>
-                          <td>{api.description}</td>
+                          <td className="fr-cell--multiline">{api.description}</td>
                           <td>
                             <span
                               className={STATUS_BADGE_CLASSES[api.status]}

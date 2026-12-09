@@ -55,6 +55,48 @@ Format d'une entrée :
 - **Écarté parce que** : le test préprod (site Setec) a d'abord buté sur une 413, corrigée par #221 ; le temps de réponse n'a jamais été mesuré
 - **Préalable** : rejouer le calcul en préprod et vérifier qu'il reste sous le délai du routeur Scalingo
 
+### Sondes qui vérifient un résultat, pas seulement une forme
+
+- **Origine** : ADR-0062 (alerte par issue GitHub)
+- **Écarté parce que** : la sonde contrôle le statut HTTP et la clé de premier niveau ; une couche vidée de ses données ou un champ renommé plus bas répond toujours « conforme ». Sur 38 sondes, la plupart visent Paris, où plusieurs routes ne renvoient aucun objet (ZNIEFF, PNR, cavités…)
+- **Préalable** : choisir pour chaque route un point de test stable qui a un résultat, puis exiger une liste non vide et les champs lus par l'adapter
+
+### Sondes qui rejouent la requête et le délai de l'adapter
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : trois sondes s'écartent de l'appel métier. Les deux sondes ZAER font un `GET` sans filtre spatial, l'adapter un `POST` XML avec un filtre `Intersects` (ADR-0038) ; les sondes Enedis lisent une ligne (`size=1`) sans le filtre `geo_distance` dont dépend le calcul des distances ; la sonde IGN WFS est coupée à 5 s quand l'adapter en tolère 30. Dans les deux premiers cas la sonde peut rester verte alors que l'enrichissement échoue, dans le troisième ouvrir une issue alors qu'il aboutit. Le monitoring ne sait envoyer qu'un corps JSON et n'a qu'un délai commun
+- **Préalable** : permettre à une sonde d'envoyer un corps XML et de déclarer son délai, puis reprendre la requête de chaque adapter sur un point de test
+
+### Comptage d'un référentiel : distinguer zéro d'une erreur
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : `countRowsInTable` (`imports.service.ts`) renvoie 0 quand le `COUNT(*)` échoue. Une erreur de lecture sur une table remplie s'affiche « vide » sur la page et ouvre une issue `referentiel-vide` qui propose de relancer l'import. Corriger demande de rendre `rowsInDb` nullable dans les types partagés, l'API et la page
+- **Préalable** : aucun ; à faire si une issue `referentiel-vide` s'ouvre sur une table remplie
+
+### Fraîcheur du relevé précédent dans la confirmation d'une panne
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : une panne peut-être passagère (5xx, délai dépassé) n'ouvre une issue que si le relevé précédent était déjà en panne, sans contrôle de sa date (`checkedAt`). Après plusieurs jours sans relevé, un ancien état en panne confirme à tort ; un relevé manuel intermédiaire au vert retarde l'ouverture d'un jour
+- **Préalable** : constater un faux positif ou un retard réel en production avant d'ajouter une fenêtre de fraîcheur
+
+### Un appel en échec lu comme une absence, hors API Carto Nature
+
+- **Origine** : ADR-0061 (trois routes en 404 lues comme « aucune zone » depuis novembre 2025) et #302 (`/ppr` retirée, PPR lu comme absent six mois)
+- **Écarté parce que** : seul le service Nature a été corrigé. Les autres services d'enrichissement (GéoRisques, API Carto GPU, Enedis, IGN, ZAER, service public) n'ont pas été relus : un adapter en échec peut encore y produire `false`, `null` ou une liste vide, donc un critère scoré et compté comme renseigné, au lieu d'un champ absent et d'une source échouée
+- **Préalable** : relire chaque service de `apps/api/src/enrichissement/services/` et vérifier qu'un `success: false` de l'adapter mène à `undefined`, `sourcesEchouees` et `champsManquants` ; un test « échec de l'adapter » par service
+
+### Sources externes hors adapters non sondées
+
+- **Origine** : ADR-0062 ; le garde-fou ne lit que `apps/api/src/enrichissement/adapters/`
+- **Écarté parce que** : hors enrichissement. Restent sans sonde l'API Données foncières du Cerema (`cartofriches/`, instance de préproduction), le géocodage inverse de la BAN (`partenaires/ban-reverse.util.ts`) et les téléchargements des scripts d'import (data.gouv.fr, France Chaleur Urbaine)
+- **Préalable** : décider si une panne de ces sources mérite une issue ; étendre alors le registre et le garde-fou à ces dossiers
+
+### Alerter sur un import en échec dont la table n'est pas vide
+
+- **Origine** : ADR-0062 ; seule une table vide ouvre une issue `referentiel-vide`
+- **Écarté parce que** : un import en échec (`hasFailedImport`) sur une table déjà remplie laisse un millésime ancien mais utilisable, et le statut `failed` reste affiché jusqu'au prochain import réussi
+- **Préalable** : savoir distinguer un échec récent d'un ancien (date du dernier import réussi par référentiel)
+
 ### Retirer `ALLOWED_INTEGRATOR_ORIGINS`
 
 - **Origine** : ADR-0055 (registre des intégrateurs en base)

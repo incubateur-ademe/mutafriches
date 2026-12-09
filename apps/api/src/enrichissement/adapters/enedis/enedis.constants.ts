@@ -7,6 +7,16 @@
  */
 export const ENEDIS_API_BASE_URL = "https://opendata.enedis.fr/data-fair/api/v1/datasets";
 
+// Route de chaque dataset, écrite en entier : le garde-fou du monitoring exige une sonde par
+// route appelée (donnees-externes/api-monitoring.config.spec.ts).
+export const ENEDIS_ROUTES = {
+  "poste-electrique": "/poste-electrique/lines",
+  "reseau-bt": "/reseau-bt/lines",
+  "reseau-souterrain-bt": "/reseau-souterrain-bt/lines",
+} as const;
+
+export type EnedisDataset = keyof typeof ENEDIS_ROUTES;
+
 /**
  * Rayons de recherche par défaut (en mètres)
  */

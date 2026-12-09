@@ -13,6 +13,7 @@ import { API_MONITORING_ENTRIES, type ApiMonitoringEntry } from "./api-monitorin
 /** Type structurel minimal d'une réponse HTTP (compatible AxiosResponse) */
 interface HttpResponseLike {
   status: number;
+  data?: unknown;
 }
 
 /** Seuil au-dessus duquel une API est considérée "slow" (ms) */
@@ -177,8 +178,26 @@ export class ApiMonitoringService {
     if (httpStatus < 200 || httpStatus >= 400) {
       return this.toHealthItem(entry, "down", httpStatus, elapsed, this.libelleErreur(httpStatus));
     }
+    // Un 200 peut masquer un changement de format ou une page d'erreur : l'adapter ne lirait rien
+    const ecart = this.ecartDeForme(entry, response.data);
+    if (ecart) {
+      return this.toHealthItem(entry, "down", httpStatus, elapsed, ecart);
+    }
     const status: ApiHealthStatus = elapsed < SLOW_THRESHOLD_MS ? "up" : "slow";
     return this.toHealthItem(entry, status, httpStatus, elapsed, null);
+  }
+
+  private ecartDeForme(entry: ApiMonitoringEntry, corps: unknown): string | null {
+    if (entry.reponseAttendue === "tableau") {
+      return Array.isArray(corps) ? null : "Format de réponse inattendu : tableau attendu";
+    }
+    const { cle } = entry.reponseAttendue;
+    const estObjet = typeof corps === "object" && corps !== null && !Array.isArray(corps);
+    // Une clé présente mais nulle ne donne rien à lire à l'adapter
+    const valeur = estObjet ? (corps as Record<string, unknown>)[cle] : undefined;
+    return valeur !== undefined && valeur !== null
+      ? null
+      : `Format de réponse inattendu : clé « ${cle} » absente`;
   }
 
   private libelleErreur(httpStatus: number): string {

@@ -15,6 +15,7 @@ import {
 import { EnedisRaccordement } from "./enedis.types";
 import {
   ENEDIS_API_BASE_URL,
+  ENEDIS_ROUTES,
   ENEDIS_RAYONS,
   ENEDIS_SEUILS,
   ENEDIS_NOMBRE_RESULTATS,
@@ -195,7 +196,7 @@ export class EnedisService {
    */
   private async callEnedisApi<T>(params: EnedisApiParams): Promise<EnedisApiResponse<T>> {
     const { dataset, ...queryParams } = params;
-    const url = `${this.baseUrl}/${dataset}/lines`;
+    const url = `${this.baseUrl}${ENEDIS_ROUTES[dataset]}`;
 
     try {
       const response = await firstValueFrom(

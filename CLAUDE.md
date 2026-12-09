@@ -166,6 +166,7 @@ Pour **chaque feature identifiée** (un groupe cohérent de modifications, typiq
   | Un critère, un poids, une règle de scoring ou d'exclusion | Les quatre fichiers « Documentation OBLIGATOIRE » de la section algorithme (dont `docs/matrice-scoring.md`), plus `docs/export-cnig.md` si un attribut CNIG change |
   | Une route, un DTO d'entrée/sortie ou un guard | `README.md` (tableau des routes), `docs/integration/README.md`, `docs/acces-api-integrateur.md`, la page publique `/documentation-integration` (`apps/ui/src/features/documentation/components/DocumentationApi.tsx`) si la route est ouverte aux intégrateurs, et le DTO Swagger de sortie |
   | La table attributaire (colonnes, règles d'alimentation, route `GET /api/attributaire/sites`) | `docs/table-attributaire.md`, la référence de la route dans `docs/integration/README.md`, `DocumentationApi.tsx`, ADR-0053 si une règle change |
+  | Une route appelée par un adapter (ajoutée, renommée, retirée) | Sa sonde dans `API_MONITORING_ENTRIES` (`apps/api/src/donnees-externes/api-monitoring.config.ts`), **dans le même commit** : `api-monitoring.config.spec.ts` casse sinon (ADR-0062, `docs/ops/monitoring-sources-externes.md`) |
   | Un événement de tracking | `docs/analytics-tracking.md` (les événements vivent dans `evenements_utilisateur` et Metabase ; Matomo n'en reçoit aucun, ADR-0058) |
   | Une commande, un script ou une variable d'environnement | `README.md`, section « Commandes courantes » et « Variables d'environnement » de ce fichier |
   | Un choix d'architecture | ADR dans `docs/adr/` (voir « ADR automatique ») |
@@ -316,7 +317,8 @@ pnpm dev:api                # API uniquement (NestJS watch mode)
 pnpm dev:ui                 # UI uniquement (Vite dev server)
 
 # Tests
-pnpm test                   # Tests unitaires (Vitest)
+pnpm test                   # Tests unitaires (Vitest), puis tests des scripts de workflow
+pnpm test:workflows         # Tests du script d'alerte des sources externes (.github/scripts, node --test)
 pnpm --filter api test src/chemin/fichier.spec.ts   # Un seul fichier (chemin relatif au package)
 pnpm test:watch             # Tests en mode watch
 pnpm test:coverage          # Tests avec rapport de couverture
@@ -677,7 +679,7 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 
 - `/old` répond **404 « Pas de résultat trouvé »** quand le point n'est soumis à aucune obligation de débroussaillement : `OldService` le lit comme une absence, sur la foi de `response_code: 404` dans le corps. Les autres routes répondent 200 avec une liste vide.
 - `/ppr` a été retirée sans préavis (404 « No endpoint ») et remplacée par `/gaspar/pprn`, `/gaspar/pprt`, `/gaspar/pprm` : le PPR est resté en échec d'août à décembre 2026 sans alerte (ADR-0060). La spec fait foi : `https://www.georisques.gouv.fr/api/v3/api-docs`.
-- Le monitoring classe tout 4xx en `down` : une sonde doit viser un point qui a un résultat (`api-monitoring.config.ts`).
+- Le monitoring classe tout 4xx en `down` : une sonde doit viser un point qui a un résultat (`api-monitoring.config.ts`). Il y a une sonde par route appelée, et une sonde `down` en production ouvre une issue GitHub (ADR-0062).
 
 ### Fiabilité : sémantique `null` vs `undefined`
 

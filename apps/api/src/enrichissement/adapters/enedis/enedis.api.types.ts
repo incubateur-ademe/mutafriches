@@ -2,6 +2,7 @@
  * Types pour l'API Enedis Open Data (Data-Fair)
  * Documentation : https://opendata.enedis.fr/datasets/poste-electrique/api-doc
  */
+import type { EnedisDataset } from "./enedis.constants";
 
 /**
  * Réponse générique de l'API Enedis
@@ -62,7 +63,7 @@ export type EnedisDatasetRecord = EnedisPosteElectriqueRecord | EnedisLigneBTRec
  * Paramètres de requête API
  */
 export interface EnedisApiParams {
-  dataset: "poste-electrique" | "reseau-bt" | "reseau-souterrain-bt";
+  dataset: EnedisDataset;
   size?: number;
   geo_distance?: string; // "lon,lat,distance_in_meters"
   select?: string;

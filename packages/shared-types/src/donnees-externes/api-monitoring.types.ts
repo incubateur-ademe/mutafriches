@@ -1,16 +1,17 @@
 /**
- * Statut d'une API externe à un instant donné, basé sur un simple ping HTTP.
+ * Statut d'une route d'API externe à un instant donné, mesuré par une sonde HTTP.
  *
  * - "up"        : l'API a répondu rapidement (< 2 s)
  * - "slow"      : l'API a répondu mais lentement (≥ 2 s)
- * - "down"      : timeout, erreur réseau ou code HTTP d'erreur (4xx / 5xx)
+ * - "down"      : timeout, erreur réseau, code HTTP d'erreur (4xx / 5xx) ou réponse 2xx dont
+ *   le corps n'a pas la forme attendue par l'adapter
  * - "non-teste" : API déclarée au registre mais absente du dernier snapshot, donc jamais
  *   mesurée — typiquement une source ajoutée depuis le dernier cycle de health-check
  */
 export type ApiHealthStatus = "up" | "slow" | "down" | "non-teste";
 
 /**
- * Résultat de monitoring pour une API externe (un adapter d'enrichissement).
+ * Résultat de monitoring pour une route d'API externe appelée par un adapter d'enrichissement.
  */
 export interface ApiHealthItem {
   /** Identifiant stable pour l'UI (ex: "georisques-rga") */

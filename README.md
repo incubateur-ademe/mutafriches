@@ -179,7 +179,8 @@ voir `apps/ui/.env.example`).
 pnpm lint                   # Linter ESLint
 pnpm format                 # Formatter Prettier
 pnpm typecheck              # Vérification TypeScript
-pnpm test                   # Tests unitaires (Vitest)
+pnpm test                   # Tests unitaires (Vitest), puis tests des scripts de workflow
+pnpm test:workflows         # Tests du script d'alerte des sources externes (node --test)
 pnpm test:watch             # Tests en mode watch
 pnpm validate               # Tout vérifier (format + lint + typecheck + test)
 ```
@@ -212,7 +213,7 @@ pnpm validate               # Tout vérifier (format + lint + typecheck + test)
 | `/api/metabase/embed-url` | GET | URL d'embedding dashboard Metabase |
 | `/api/donnees-externes/imports` | GET | Statut des imports de référentiels |
 | `/api/donnees-externes/apis` | GET | Dernier état du monitoring des APIs externes |
-| `/api/donnees-externes/apis/refresh` | POST | Relancer le monitoring des APIs externes (jeton `X-Refresh-Token`) |
+| `/api/donnees-externes/apis/refresh` | POST | Relancer le monitoring des APIs externes (jeton `X-Refresh-Token`, cron quotidien qui ouvre une issue par source en panne) |
 | `/api/conservation/identifiants-visiteurs/purge` | POST | Effacer les identifiants visiteurs de plus de 25 mois (jeton `X-Refresh-Token`, cron quotidien) |
 
 ## 🎨 Interface utilisateur
@@ -332,7 +333,7 @@ Documentation complète dans le dossier [`docs/`](./docs/) :
 - **[Table attributaire](./docs/table-attributaire.md)** - Sites qualifiés par commune, route publique et peuplement
 - **[Guide d'Intégration](./docs/integration/README.md)** - Iframe + PostMessage
 - **[Vulnérabilités de dépendances](./docs/security/vulnerabilites-acceptees.md)** - Suivi `pnpm audit` et justifications d'acceptation
-- **[Ops](./docs/ops/README.md)** - Scalingo (logs, psql en lecture), restauration de dump en local
+- **[Ops](./docs/ops/README.md)** - Scalingo (logs, psql en lecture), restauration de dump en local, [issues d'alerte des sources externes](./docs/ops/monitoring-sources-externes.md)
 
 ---
 

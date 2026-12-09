@@ -1,6 +1,6 @@
 {
   "name": "mutafriches",
-  "version": "1.58.1",
+  "version": "1.59.0",
   "private": true,
   "description": "Monorepo pour l'analyse de mutabilité des friches urbaines",
   "packageManager": "pnpm@11.24.0",
@@ -20,7 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && pnpm test:workflows",
+    "test:workflows": "node --test \".github/scripts/*.test.mjs\"",
     "test:e2e": "pnpm --filter api test:e2e",
     "test:watch": "pnpm -r test:watch",
     "db:start": "cd apps/api && docker-compose up -d postgres",

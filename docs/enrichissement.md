@@ -64,6 +64,15 @@ Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquem
 - `sourcesEchouees` : Liste des sources en échec
 - `champsManquants` : Champs non renseignés
 
+### Surveillance des sources
+
+Chaque route appelée par un adapter a sa sonde dans `API_MONITORING_ENTRIES`
+(`apps/api/src/donnees-externes/api-monitoring.config.ts`), relevée chaque jour : statut HTTP,
+temps de réponse et forme de la réponse. En production, une sonde en panne ou un référentiel vide
+ouvre une issue GitHub, fermée seule au retour à la normale (ADR-0062). Une route ajoutée à un
+adapter sans sonde casse `pnpm test`. Exploitation :
+[`ops/monitoring-sources-externes.md`](./ops/monitoring-sources-externes.md).
+
 ### Cache
 
 - **TTL** : 24 heures
