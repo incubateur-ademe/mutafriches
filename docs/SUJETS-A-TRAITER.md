@@ -61,6 +61,12 @@ Format d'une entrée :
 - **Écarté parce que** : la sonde contrôle le statut HTTP et la clé de premier niveau ; une couche vidée de ses données ou un champ renommé plus bas répond toujours « conforme ». Sur 38 sondes, la plupart visent Paris, où plusieurs routes ne renvoient aucun objet (ZNIEFF, PNR, cavités…)
 - **Préalable** : choisir pour chaque route un point de test stable qui a un résultat, puis exiger une liste non vide et les champs lus par l'adapter
 
+### Un appel en échec lu comme une absence, hors API Carto Nature
+
+- **Origine** : ADR-0061 (trois routes en 404 lues comme « aucune zone » depuis novembre 2025) et #302 (`/ppr` retirée, PPR lu comme absent six mois)
+- **Écarté parce que** : seul le service Nature a été corrigé. Les autres services d'enrichissement (GéoRisques, API Carto GPU, Enedis, IGN, ZAER, service public) n'ont pas été relus : un adapter en échec peut encore y produire `false`, `null` ou une liste vide, donc un critère scoré et compté comme renseigné, au lieu d'un champ absent et d'une source échouée
+- **Préalable** : relire chaque service de `apps/api/src/enrichissement/services/` et vérifier qu'un `success: false` de l'adapter mène à `undefined`, `sourcesEchouees` et `champsManquants` ; un test « échec de l'adapter » par service
+
 ### Sources externes hors adapters non sondées
 
 - **Origine** : ADR-0062 ; le garde-fou ne lit que `apps/api/src/enrichissement/adapters/`
