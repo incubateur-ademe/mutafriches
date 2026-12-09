@@ -61,11 +61,17 @@ Format d'une entrée :
 - **Écarté parce que** : la sonde contrôle le statut HTTP et la clé de premier niveau ; une couche vidée de ses données ou un champ renommé plus bas répond toujours « conforme ». Sur 38 sondes, la plupart visent Paris, où plusieurs routes ne renvoient aucun objet (ZNIEFF, PNR, cavités…)
 - **Préalable** : choisir pour chaque route un point de test stable qui a un résultat, puis exiger une liste non vide et les champs lus par l'adapter
 
-### Sondes ZAER qui rejouent la requête de l'adapter
+### Sondes qui rejouent la requête et le délai de l'adapter
 
 - **Origine** : revue de la PR #305 (ADR-0062)
-- **Écarté parce que** : les deux sondes ZAER font un `GET` sans filtre spatial, l'adapter un `POST` XML avec un filtre `Intersects` (ADR-0038). Si le fournisseur casse le `POST` ou le filtre en gardant le `GET`, la sonde reste verte. Le monitoring ne sait envoyer qu'un corps JSON
-- **Préalable** : permettre à une sonde d'envoyer un corps XML, puis reprendre la requête de `zaer-wfs.service.ts` sur un point de test
+- **Écarté parce que** : trois sondes s'écartent de l'appel métier. Les deux sondes ZAER font un `GET` sans filtre spatial, l'adapter un `POST` XML avec un filtre `Intersects` (ADR-0038) ; les sondes Enedis lisent une ligne (`size=1`) sans le filtre `geo_distance` dont dépend le calcul des distances ; la sonde IGN WFS est coupée à 5 s quand l'adapter en tolère 30. Dans les deux premiers cas la sonde peut rester verte alors que l'enrichissement échoue, dans le troisième ouvrir une issue alors qu'il aboutit. Le monitoring ne sait envoyer qu'un corps JSON et n'a qu'un délai commun
+- **Préalable** : permettre à une sonde d'envoyer un corps XML et de déclarer son délai, puis reprendre la requête de chaque adapter sur un point de test
+
+### Comptage d'un référentiel : distinguer zéro d'une erreur
+
+- **Origine** : revue de la PR #305 (ADR-0062)
+- **Écarté parce que** : `countRowsInTable` (`imports.service.ts`) renvoie 0 quand le `COUNT(*)` échoue. Une erreur de lecture sur une table remplie s'affiche « vide » sur la page et ouvre une issue `referentiel-vide` qui propose de relancer l'import. Corriger demande de rendre `rowsInDb` nullable dans les types partagés, l'API et la page
+- **Préalable** : aucun ; à faire si une issue `referentiel-vide` s'ouvre sur une table remplie
 
 ### Fraîcheur du relevé précédent dans la confirmation d'une panne
 

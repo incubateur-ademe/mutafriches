@@ -27,8 +27,8 @@ L'état mesuré est aussi sur la page [`/donnees-utilisees`](https://mutafriches
 | La sonde a été retirée du registre | Note puis fermeture |
 
 Le staging est relevé pour sa page, sans issue. Le statut `slow` (réponse en 2 s ou plus) n'ouvre
-rien. Une issue se reconnaît à un marqueur caché à la fin de son corps : ne pas le supprimer,
-sinon le relevé suivant en ouvre une autre. La fermer à la main ne sert à rien tant que la sonde
+rien. Une issue se reconnaît à son libellé et à un marqueur caché à la fin de son corps : ne retirer ni
+l'un ni l'autre, sinon le relevé suivant en ouvre une autre. La fermer à la main ne sert à rien tant que la sonde
 est en panne : elle serait rouverte sous un nouveau numéro.
 
 ## Traiter une issue `api-externe`

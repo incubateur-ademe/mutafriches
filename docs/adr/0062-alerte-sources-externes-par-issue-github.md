@@ -30,7 +30,7 @@ Un monitoring existait pourtant (`API_MONITORING_ENTRIES`, `ApiMonitoringService
   que son adapter n'appelle pas. Chaque sonde reprend les paramètres de l'adapter et un point
   de test qui a un résultat (`/old` et `/rga` à Langlade).
 - **Contrôle de forme.** Chaque sonde déclare `reponseAttendue` : un tableau, ou un objet
-  portant la clé que l'adapter lit (`features`, `data`, `results`…). Un 200 sans cette forme est
+  portant la clé, non nulle, que l'adapter lit (`features`, `data`, `results`…). Un 200 sans cette forme est
   classé `down` : une page de maintenance ou un changement de format ne passe plus pour un succès.
 - **Issues.** `.github/scripts/alertes-donnees-externes.mjs` relève l'API puis synchronise les
   issues, reconnues par un marqueur caché dans leur corps (type d'alerte et clé de la source) :
