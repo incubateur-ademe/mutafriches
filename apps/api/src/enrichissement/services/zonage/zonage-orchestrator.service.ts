@@ -111,6 +111,7 @@ export class ZonageOrchestratorService {
     // Consolider les sources utilisées et échouées
     const sourcesUtilisees = new Set<string>();
     const sourcesEchouees = new Set<string>();
+    const champsManquants = new Set<string>();
 
     // Traiter le résultat environnemental
     let evalEnvironnemental = null;
@@ -123,11 +124,13 @@ export class ZonageOrchestratorService {
 
       envResult.result.sourcesUtilisees.forEach((s) => sourcesUtilisees.add(s));
       envResult.result.sourcesEchouees.forEach((s) => sourcesEchouees.add(s));
+      envResult.result.champsManquants?.forEach((c) => champsManquants.add(c));
 
       this.logger.debug(`Zonage environnemental: ${zonageEnvironnementalFinal}`);
     } else {
       this.logger.warn("Échec enrichissement zonage environnemental");
       sourcesEchouees.add(SourceEnrichissement.API_CARTO_NATURE);
+      champsManquants.add("zonageEnvironnemental");
     }
 
     // Traiter le résultat patrimonial
@@ -206,8 +209,10 @@ export class ZonageOrchestratorService {
         success: sourcesUtilisees.size > 0,
         sourcesUtilisees: Array.from(sourcesUtilisees),
         sourcesEchouees: Array.from(sourcesEchouees),
+        champsManquants: Array.from(champsManquants),
       },
-      zonageEnvironnemental: zonageEnvironnementalFinal as any,
+      // undefined = indéterminé (détection en échec), à ne pas confondre avec « hors-zone »
+      zonageEnvironnemental: (zonageEnvironnementalFinal ?? undefined) as any,
       zonagePatrimonial: zonagePatrimonialFinal as any,
       zonageReglementaire: zonageReglementaireFinal as any,
       evaluations: {

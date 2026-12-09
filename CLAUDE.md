@@ -441,7 +441,7 @@ Le test dédié (`versions.spec.ts`) garantit l'ordre chronologique ascendant st
 - **BDNB** (`api.bdnb.io`) : surface bâtie, **10 000 appels/mois par IP** et 120/min ; cache 30 jours par parcelle `cache_bdnb_parcelles` + appels groupés (ADR-0052)
 - **Enedis** (`data.enedis.fr`) : distance raccordement électrique
 - **GéoRisques** (`georisques.gouv.fr`) : 13 APIs risques (RGA, SIS, ICPE, cavités, inondation, CATNAT, etc.), plus CASIAS (anciens sites industriels) pour la seule détection de pollution, rayon de 100 m (ADR-0056). Les fiches ICPE ne comptent que sous régime d'autorisation ou d'enregistrement : en exploitation à 250 m au plus pour le risque technologique, fermées comprises à 100 m au plus pour la pollution (ADR-0059)
-- **API Carto Nature** (`apicarto.ign.fr`) : zonages environnementaux (Natura 2000, ZNIEFF, Parcs)
+- **API Carto Nature** (`apicarto.ign.fr`) : zonages environnementaux, 7 routes (Natura 2000 Habitats et Oiseaux, ZNIEFF 1 et 2, parcs naturels régionaux, réserves naturelles hors Corse et de Corse). Une route en échec laisse `zonageEnvironnemental` indéterminé (ADR-0061)
 - **API Carto GPU** (`apicarto.ign.fr`) : zonages patrimoniaux et réglementaires (PLU, Monuments)
 - **IGN WFS** (`data.geopf.fr`) : tronçons autoroutiers et bretelles BD TOPO, d'où sont déduites les entrées d'autoroute
 - **IGN Itinéraire** (`data.geopf.fr/navigation`) : distance par la route jusqu'à l'entrée d'autoroute la plus proche, ~10 requêtes/s par IP (ADR-0047)
@@ -717,6 +717,14 @@ Pièges rencontrés en session. Chaque entrée documente un piège pour éviter 
 - Les adapters ne doivent JAMAIS throw — ils retournent `{ success: false, error: ... }`
 - TOUJOURS mesurer le `responseTimeMs` pour le monitoring
 - TOUJOURS configurer un `timeout` sur les appels HTTP (10s par défaut)
+
+### API Carto Nature : une route qui échoue n'est pas une zone absente
+
+- Hors zone, chaque route `/nature/*` répond **200 avec une collection vide**. Un 404 vient donc d'une route retirée ou mal nommée, jamais d'une absence : l'adapter le journalise en erreur.
+- De novembre 2025 à décembre 2026, l'adapter appelait trois chemins qui n'ont jamais existé (`natura2000-directive-habitats`, `natura2000-directive-oiseaux`, `reserves-naturelles`) : Natura 2000 et les réserves n'étaient jamais détectées, le site sortait `hors-zone` et `ApiCartoNature` restait dans `sourcesUtilisees` (ADR-0061). **Aucun `natura-2000` ni `reserve-naturelle` dans les enrichissements de cette période** : ne pas lire cette absence comme un fait de terrain, ni la hausse qui suit le correctif comme un changement d'usage.
+- Les noms de routes se lisent dans la spec (`https://apicarto.ign.fr/api/doc/nature.yml`), pas dans un libellé : `rnn` = réserves hors Corse, `rnc` = réserves de **Corse** (pas « régionales »), `rncf` = réserves de chasse et de faune sauvage, `pn` = parcs nationaux.
+- `ZonageEnvironnementalService` distingue trois états par détection : zone trouvée, aucune zone (toutes les routes ont répondu), `null` (indéterminé). Ne jamais écrire `reponse.success ? n : 0`.
+- Toute route ajoutée à `ROUTES_API_CARTO_NATURE` est sondée par le monitoring (`api-monitoring.config.spec.ts`).
 
 ### Déploiement Scalingo — review apps, migrations et scripts d'import
 

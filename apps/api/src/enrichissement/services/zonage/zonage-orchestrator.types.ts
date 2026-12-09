@@ -16,7 +16,8 @@ import {
  */
 export interface ResultatEnrichissementZonage {
   result: EnrichmentResult;
-  zonageEnvironnemental: ZonageEnvironnemental;
+  /** undefined = indéterminé (détection API Carto Nature en échec) */
+  zonageEnvironnemental: ZonageEnvironnemental | undefined;
   zonagePatrimonial: ZonagePatrimonial;
   zonageReglementaire: ZonageReglementaire;
   evaluations: {

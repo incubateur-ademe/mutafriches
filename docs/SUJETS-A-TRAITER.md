@@ -173,6 +173,18 @@ Format d'une entrée :
 - **Écarté parce que** : défaut de l'algorithme, antérieur à la table : l'enrichissement produit `zonagePatrimonial` = `monument-historique`, `spr`, `zppaup`, `avap` et `zonageEnvironnemental` = `parc-naturel-regional`, que `MATRICE_SCORING` ne score pas ; le critère est alors ignoré au calcul (sur la copie locale de la prod, environ 1 100 occurrences pour 1 680 sites)
 - **Préalable** : décider avec l'équipe métier si ces valeurs se ramènent à une valeur scorée (`perimetre-abf`, `site-inscrit-classe`…) ou reçoivent un score, puis publier une version d'algorithme
 
+### Rattrapage du zonage environnemental des sites déjà évalués
+
+- **Origine** : ADR-0061
+- **Écarté parce que** : Natura 2000 et les réserves naturelles n'ont jamais été détectées avant le correctif (routes API Carto inexistantes) ; les enrichissements, les évaluations et la table attributaire antérieurs portent `hors-zone` ou `parc-naturel-regional` à tort, et la part de sites concernés n'a pas été mesurée
+- **Préalable** : rejouer la détection sur les parcelles déjà analysées (copie locale de la production, appels API Carto limités en débit) pour compter les sites qui changent de valeur et l'écart d'indice, puis décider d'un recalcul (table attributaire, évaluations partenaires) et d'une information aux intégrateurs
+
+### Ordre de priorité et périmètre du zonage environnemental
+
+- **Origine** : ADR-0061
+- **Écarté parce que** : arbitrage métier, hors correctif. Le calculateur classe Natura 2000, puis ZNIEFF, puis parc, puis réserve, alors que la réserve est la valeur la plus contraignante de la matrice : sur les 170 emprises de la route `rnn`, 4 sortent `reserve-naturelle`, les autres `natura-2000` (145), `znieff-type-1-2` (19) ou `parc-naturel-regional` (2, non scoré). Les 17 périmètres de protection comptent comme réserve (centre de Digne-les-Bains compris). Les parcs nationaux (`/nature/pn`) et les réserves de chasse et de faune sauvage (`/nature/rncf`) ne sont pas interrogés, les réserves régionales ne sont servies par aucune route
+- **Préalable** : décision de l'équipe métier sur l'ordre (la plus contraignante d'abord ?), sur les périmètres de protection et sur les protections à ajouter ; `parc-naturel-national` demande un score dans la matrice (cf. « Valeurs de zonage sans score dans la matrice »), donc une version d'algorithme
+
 ## Table attributaire
 
 ### Échelles EPCI et département
