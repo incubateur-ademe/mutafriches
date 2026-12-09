@@ -169,12 +169,13 @@ export const SOURCES_DONNEES: SourceDonnees[] = [
       "Natura 2000 (directives Habitats et Oiseaux)",
       "ZNIEFF de type 1 et 2",
       "Parcs naturels régionaux",
-      "Réserves naturelles",
+      "Réserves naturelles nationales et de Corse, avec leurs périmètres de protection",
     ],
     traitementAlgo:
       "L'intersection ou la proximité avec un zonage de protection est normalisée en niveau " +
       "(hors zone, proximité, ZNIEFF, Natura 2000, réserve naturelle), du plus favorable à l'aménagement " +
-      "au plus contraignant.",
+      "au plus contraignant. Si une couche ne répond pas, le critère reste indéterminé plutôt que " +
+      "« hors zone ».",
   },
   {
     id: "zonage-abc",

@@ -593,25 +593,31 @@ Identifier les zonages réglementaires, environnementaux et patrimoniaux.
 
 #### 8.1 Zonage Environnemental
 
-**API** : API Carto Nature
+**API** : API Carto Nature (`https://apicarto.ign.fr/api/nature`, spec : `https://apicarto.ign.fr/api/doc/nature.yml`)
 
-**Sources interrogées** :
-- Natura 2000 (Habitats + Oiseaux)
-- ZNIEFF (Type 1 + Type 2)
-- Parcs Naturels Régionaux
-- Réserves Naturelles
+**Routes interrogées** (`ROUTES_API_CARTO_NATURE`, en `POST` avec la géométrie du site) :
 
-**Algorithme de priorité** :
+| Détection | Routes |
+|-----------|--------|
+| Natura 2000 | `/nature/natura-habitat` (directive Habitats), `/nature/natura-oiseaux` (directive Oiseaux) |
+| ZNIEFF | `/nature/znieff1`, `/nature/znieff2` |
+| Parc naturel régional | `/nature/pnr` |
+| Réserve naturelle | `/nature/rnn` (hors Corse, périmètres de protection compris), `/nature/rnc` (Corse) |
+
+Non interrogées : `/nature/pn` (parcs nationaux) et `/nature/rncf` (réserves de chasse et de faune sauvage). Les réserves naturelles régionales ne sont servies par aucune route (ADR-0061).
+
+**Algorithme de priorité** (`ZonageEnvironnementalCalculator`) :
 ```
-1. Si Réserve Naturelle → "RESERVE_NATURELLE"
-2. Si Parc Naturel → "PARC_NATUREL"
-3. Si Natura 2000 → "NATURA_2000"
-4. Si ZNIEFF Type 1 → "ZNIEFF_1"
-5. Si ZNIEFF Type 2 → "ZNIEFF_2"
-6. Sinon → "AUCUN"
+1. Si Natura 2000 → "natura-2000"
+2. Si ZNIEFF type 1 ou 2 → "znieff-type-1-2"
+3. Si parc naturel régional → "parc-naturel-regional"
+4. Si réserve naturelle → "reserve-naturelle"
+5. Sinon → "hors-zone"
 ```
 
-**Note** : La priorité décroît (Réserve > Parc > Natura > ZNIEFF1 > ZNIEFF2)
+**Échec d'une route** : une route en échec (404, délai dépassé, réponse inattendue) n'est jamais lue comme une absence de zone. La détection concernée est indéterminée, sauf si l'autre route de la même détection a trouvé une zone. Le classement s'arrête à la première détection indéterminée : `zonageEnvironnemental` est alors absent de la réponse (`undefined`) et cité dans `champsManquants`. Une zone de rang supérieur déjà trouvée conclut malgré un échec plus bas. Dans tous les cas, `ApiCartoNature` figure dans `sourcesEchouees` (ADR-0061).
+
+**Note** : `parc-naturel-regional` n'a pas de score dans la matrice (critère ignoré au calcul) et l'ordre ci-dessus fait passer les réserves en dernier, cf. `docs/SUJETS-A-TRAITER.md`.
 
 #### 8.2 Zonage Patrimonial
 
@@ -1212,7 +1218,7 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 
 ### API Carto (Nature, GPU)
 - **URL** : `https://apicarto.ign.fr/api`
-- **Utilisation** : Zonages environnementaux (Natura 2000, ZNIEFF, Parcs) et patrimoniaux (Monuments Historiques, Sites Classés)
+- **Utilisation** : Zonages environnementaux (Natura 2000, ZNIEFF, parcs naturels régionaux, réserves naturelles) et patrimoniaux (Monuments Historiques, Sites Classés)
 - **Documentation** : https://apicarto.ign.fr/api/doc
 - **Adapters** :
   - `apps/api/src/enrichissement/adapters/api-carto/nature/`

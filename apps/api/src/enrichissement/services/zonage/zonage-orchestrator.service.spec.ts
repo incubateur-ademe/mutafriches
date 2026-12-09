@@ -232,12 +232,50 @@ describe("ZonageOrchestratorService", () => {
       // Assert
       expect(result.result.success).toBe(true);
       expect(result.result.sourcesEchouees).toContain(SourceEnrichissement.API_CARTO_NATURE);
-      expect(result.zonageEnvironnemental).toBeNull();
-      expect(site.zonageEnvironnemental).toBeNull();
+      expect(result.result.champsManquants).toEqual(["zonageEnvironnemental"]);
+      expect(result.zonageEnvironnemental).toBeUndefined();
+      expect(site.zonageEnvironnemental).toBeUndefined();
       expect(site.zonagePatrimonial).toBe(ZonagePatrimonial.NON_CONCERNE);
       expect(site.zonageReglementaire).toBe(ZonageReglementaire.ZONE_AGRICOLE_A);
       expect(result.evaluations.environnemental).toBeNull();
       expect(result.evaluations.patrimonial).toBeTruthy();
+    });
+
+    it("devrait laisser le zonage environnemental indéterminé si une route Nature a échoué", async () => {
+      const site = createTestSite();
+
+      zonageEnvironnementalService.enrichir.mockResolvedValue({
+        result: {
+          success: true,
+          sourcesUtilisees: [SourceEnrichissement.API_CARTO_NATURE],
+          sourcesEchouees: [SourceEnrichissement.API_CARTO_NATURE],
+          champsManquants: ["zonageEnvironnemental"],
+        },
+        evaluation: { natura2000: null, zonageFinal: undefined },
+      });
+      zonagePatrimonialService.enrichir.mockResolvedValue({
+        result: {
+          success: true,
+          sourcesUtilisees: [SourceEnrichissement.API_CARTO_GPU],
+          sourcesEchouees: [],
+        },
+        evaluation: { zonageFinal: ZonagePatrimonial.NON_CONCERNE },
+      });
+      zonageReglementaireService.enrichir.mockResolvedValue({
+        result: {
+          success: true,
+          sourcesUtilisees: [SourceEnrichissement.API_CARTO_GPU],
+          sourcesEchouees: [],
+        },
+        evaluation: { zonageFinal: ZonageReglementaire.ZONE_URBAINE_U },
+      });
+
+      const result = await orchestrator.enrichir(site);
+
+      expect(site.zonageEnvironnemental).toBeUndefined();
+      expect(result.result.sourcesEchouees).toEqual([SourceEnrichissement.API_CARTO_NATURE]);
+      expect(result.result.champsManquants).toEqual(["zonageEnvironnemental"]);
+      expect(site.zonagePatrimonial).toBe(ZonagePatrimonial.NON_CONCERNE);
     });
 
     it("devrait consolider les sources utilisées sans doublons", async () => {
