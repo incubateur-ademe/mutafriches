@@ -233,6 +233,17 @@ describe("ApiMonitoringService", () => {
       expect(sondeTableau?.error).toBe("Format de réponse inattendu : tableau attendu");
     });
 
+    it("classe une clé attendue de valeur nulle comme 'down'", async () => {
+      httpGet.mockReturnValue(of(axiosOk({ data: null, features: null, results: null })));
+      httpPost.mockReturnValue(of(axiosOk({ features: null, distance: null })));
+
+      const result = await service.runHealthCheck();
+
+      const sondeCle = result.apis.find((a) => a.key === "georisques-catnat");
+      expect(sondeCle?.status).toBe("down");
+      expect(sondeCle?.error).toBe("Format de réponse inattendu : clé « data » absente");
+    });
+
     it("accepte une clé attendue dont la valeur est vide", async () => {
       httpGet.mockReturnValue(of(axiosOk({ data: [], features: [], results: [] })));
       httpPost.mockImplementation(reponseConforme);

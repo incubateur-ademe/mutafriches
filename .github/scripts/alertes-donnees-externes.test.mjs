@@ -126,6 +126,8 @@ describe("issues des sondes", () => {
     const github = clientLocal();
     await passage(github, [enPanne404("rga")], jour(1));
     await passage(github, [sonde("rga", "non-teste", null)], jour(2));
+    // Un relevé mal formé (statut absent) ne vaut pas un rétablissement
+    await passage(github, [sonde("rga", undefined, 200)], jour(3));
 
     assert.equal(ouvertes(github).length, 1);
   });

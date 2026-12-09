@@ -193,7 +193,11 @@ export class ApiMonitoringService {
     }
     const { cle } = entry.reponseAttendue;
     const estObjet = typeof corps === "object" && corps !== null && !Array.isArray(corps);
-    return estObjet && cle in corps ? null : `Format de réponse inattendu : clé « ${cle} » absente`;
+    // Une clé présente mais nulle ne donne rien à lire à l'adapter
+    const valeur = estObjet ? (corps as Record<string, unknown>)[cle] : undefined;
+    return valeur !== undefined && valeur !== null
+      ? null
+      : `Format de réponse inattendu : clé « ${cle} » absente`;
   }
 
   private libelleErreur(httpStatus: number): string {

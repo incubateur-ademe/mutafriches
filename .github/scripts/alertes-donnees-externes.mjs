@@ -57,7 +57,8 @@ function sourceSonde(api, precedent, contexte) {
 
   return {
     cle: api.key,
-    enPanne: api.status === "down" ? true : api.status === "non-teste" ? null : false,
+    // Seul un statut mesuré conclut : tout autre (non testé, absent) laisse l'issue en l'état
+    enPanne: api.status === "down" ? true : ["up", "slow"].includes(api.status) ? false : null,
     // Un incident peut-être passager n'ouvre une issue qu'au deuxième relevé en panne
     confirmee: estPanneDurable(api) || mesurePrecedente?.status === "down",
     titre: `API externe en panne : ${api.name}`,
@@ -306,7 +307,12 @@ export function clientLocal(fichier) {
 // --- Relevé auprès de l'API Mutafriches ------------------------------------------------------
 
 async function lireJson(url, options = {}) {
-  const reponse = await fetch(url, { ...options, signal: AbortSignal.timeout(DELAI_RELEVE_MS) });
+  // Une redirection emporterait le jeton vers un autre hôte
+  const reponse = await fetch(url, {
+    ...options,
+    redirect: "error",
+    signal: AbortSignal.timeout(DELAI_RELEVE_MS),
+  });
   if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
   return reponse.json();
 }
@@ -319,22 +325,30 @@ function messageErreur(cause) {
 async function relever(apiUrl, jeton) {
   const base = `${apiUrl.replace(/\/$/, "")}/api/donnees-externes`;
   const echecs = [];
-  const lire = (route, options) =>
-    lireJson(`${base}${route}`, options).catch((cause) => {
+  // Une réponse sans la liste attendue vaut un échec : une liste vide fermerait toutes les issues
+  const lire = async (route, cle, options) => {
+    try {
+      const corps = await lireJson(`${base}${route}`, options);
+      if (!Array.isArray(corps?.[cle]) || corps[cle].length === 0) {
+        throw new Error(`réponse sans liste « ${cle} »`);
+      }
+      return corps;
+    } catch (cause) {
       echecs.push({
         route: `${options ? "POST" : "GET"} /api/donnees-externes${route}`,
         erreur: messageErreur(cause),
       });
       return null;
-    });
+    }
+  };
 
   // Le snapshot de la veille confirme ou non une panne peut-être passagère
-  const precedent = await lireJson(`${base}/apis`).catch(() => null);
-  const snapshot = await lire("/apis/refresh", {
+  const precedent = await lire("/apis", "apis");
+  const snapshot = await lire("/apis/refresh", "apis", {
     method: "POST",
     headers: { "X-Refresh-Token": jeton, "Content-Type": "application/json" },
   });
-  const imports = await lire("/imports");
+  const imports = await lire("/imports", "imports");
   return { precedent, snapshot, imports, echecs };
 }
 
