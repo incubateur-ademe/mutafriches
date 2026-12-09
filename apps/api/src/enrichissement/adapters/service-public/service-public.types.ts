@@ -27,17 +27,13 @@ export interface ServicePublicApiResponse {
   results: ServicePublicRecord[];
 }
 
+// Limité aux champs demandés par l'adapter (SERVICE_PUBLIC_CHAMPS)
 export interface ServicePublicRecord {
-  id: string;
   nom: string;
-  code_insee_commune: string | null;
   pivot: string | null;
   adresse: string | null;
-  type_organisme: string | null;
-  telephone?: string | null;
-  adresse_courriel?: string | null;
-  site_internet?: string | null;
-  plage_ouverture?: string | null;
+  // Rang de la fiche dans la commune (`mairie-14098-01` = mairie principale)
+  ancien_code_pivot?: string | null;
 }
 
 /**

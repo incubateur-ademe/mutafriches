@@ -231,9 +231,17 @@ Déterminer l'accessibilité de la parcelle (centre-ville, autoroute, transports
 #### 3.1 Centre-ville
 
 **Algorithme** :
-1. Récupérer coordonnées de la mairie via code INSEE
+1. Récupérer la mairie principale de la commune via son code INSEE
 2. Calculer distance Haversine entre parcelle et mairie
 3. `siteEnCentreVille = distance <= 1000m`
+
+La requête filtre côté serveur sur le type de service (`search(pivot, "mairie")`) : une grande
+commune compte jusqu'à 250 fiches dans l'annuaire (CAF, tribunaux, gendarmeries…) et la mairie
+ne figure pas forcément dans la première page. Seul le type fait foi, pas le nom de la fiche
+(« Point-justice de la mairie de… » n'est pas une mairie). Quand une commune nouvelle compte
+plusieurs fiches mairie (annexes, déléguées), la principale est la première par
+`ancien_code_pivot` (`mairie-14098-01`). Paris, Lyon et Marseille sont interrogées au code de
+la commune : la référence est la mairie centrale, pas celle de l'arrondissement.
 
 **Constantes** :
 ```typescript
@@ -1243,9 +1251,10 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
   - `apps/api/src/enrichissement/repositories/zonage-abc.repository.ts` (référentiel local `raw_zonage_abc`, import `pnpm db:zonage-abc:import`)
 
 ### API Service Public
-- **URL** : `https://api-lannuaire.service-public.fr/api`
-- **Utilisation** : Coordonnées des mairies (centre-ville)
-- **Documentation** : https://api-lannuaire.service-public.fr/explore
+- **URL** : `https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1`
+- **Utilisation** : Coordonnées de la mairie principale (centre-ville), une requête par commune filtrée sur le type `mairie`
+- **Documentation** : https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/console (langage de requête : https://help.opendatasoft.com/apis/ods-explore-v2/)
+- **Limite** : 500 000 appels par jour (en-têtes `X-RateLimit-*`)
 - **Adapter** : `apps/api/src/enrichissement/adapters/service-public/`
 
 ### IGN WFS (Voies de circulation)

@@ -5,6 +5,15 @@ import { Coordonnees } from "@mutafriches/shared-types";
 
 import { ApiResponse } from "../shared/api-response.types";
 import {
+  CODE_INSEE_REGEX,
+  SERVICE_PUBLIC_CHAMPS,
+  SERVICE_PUBLIC_LIMITE_FICHES,
+  SERVICE_PUBLIC_RECORDS_URL,
+  SERVICE_PUBLIC_SOURCE,
+  SERVICE_PUBLIC_TIMEOUT_MS,
+  TYPE_SERVICE_MAIRIE,
+} from "./service-public.constants";
+import {
   ServicePublicServiceResponse,
   ServicePublicApiResponse,
   ServicePublicRecord,
@@ -21,154 +30,110 @@ import {
 @Injectable()
 export class ServicePublicService {
   private readonly logger = new Logger(ServicePublicService.name);
-  private readonly baseUrl =
-    "https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records";
 
   constructor(private readonly httpService: HttpService) {}
 
-  /**
-   * Récupère les coordonnées GPS officielles de la mairie d'une commune
-   *
-   * @param codeInsee - Code INSEE de la commune (5 caractères)
-   * @returns Coordonnées GPS précises de la mairie
-   */
+  // Coordonnées GPS de la mairie principale d'une commune
   async getMairieCoordonnees(
     codeInsee: string,
   ): Promise<ApiResponse<ServicePublicServiceResponse>> {
     const startTime = Date.now();
 
-    try {
-      this.logger.debug(`Recherche mairie officielle: ${codeInsee}`);
+    // Le code est interpolé dans la clause `where` : on refuse tout autre format
+    if (!CODE_INSEE_REGEX.test(codeInsee)) {
+      return this.echec("Code INSEE invalide", startTime);
+    }
 
+    try {
+      // Filtre serveur sur le type de service : une grande commune compte jusqu'à 250 fiches
+      // et la mairie n'a aucune raison de figurer dans la première page.
       const params = {
-        where: `code_insee_commune="${codeInsee}"`,
-        limit: "20",
+        where: `code_insee_commune="${codeInsee}" and search(pivot, "${TYPE_SERVICE_MAIRIE}")`,
+        select: SERVICE_PUBLIC_CHAMPS,
+        limit: String(SERVICE_PUBLIC_LIMITE_FICHES),
       };
 
-      const url = `${this.baseUrl}?${new URLSearchParams(params).toString()}`;
-      this.logger.debug(`URL appelée: ${url}`);
-
       const response = await firstValueFrom(
-        this.httpService.get<ServicePublicApiResponse>(this.baseUrl, { params }),
+        this.httpService.get<ServicePublicApiResponse>(SERVICE_PUBLIC_RECORDS_URL, {
+          params,
+          timeout: SERVICE_PUBLIC_TIMEOUT_MS,
+        }),
       );
 
       const data = response.data as ServicePublicApiResponse;
+      const mairies = this.trierMairies(data.results ?? []);
 
-      this.logger.debug(
-        `Résultats trouvés: ${data.total_count} total, ${data.results?.length || 0} retournés`,
-      );
-
-      if (!data.results || data.results.length === 0) {
-        return {
-          success: false,
-          error: `Mairie non trouvée pour le code INSEE ${codeInsee}`,
-          source: "API Service Public",
-          responseTimeMs: Date.now() - startTime,
-        };
-      }
-
-      const mairieRecord = this.findMairieRecord(data.results);
-
-      if (!mairieRecord) {
+      if (mairies.length === 0) {
         this.logger.warn(
-          `Aucune mairie trouvée parmi ${data.results.length} résultats pour ${codeInsee}`,
+          `Aucune fiche mairie pour ${codeInsee} (${data.total_count ?? 0} fiches renvoyées)`,
         );
+        return this.echec(`Mairie non trouvée pour le code INSEE ${codeInsee}`, startTime);
+      }
+
+      for (const mairie of mairies) {
+        const coordonnees = this.extractCoordonnees(mairie);
+        if (!coordonnees) continue;
+
+        this.logger.log(
+          `Mairie ${mairie.nom} (${codeInsee}): lat=${coordonnees.latitude.toFixed(5)}, lon=${coordonnees.longitude.toFixed(5)}`,
+        );
+
         return {
-          success: false,
-          error: `Mairie non trouvée pour le code INSEE ${codeInsee}`,
-          source: "API Service Public",
+          success: true,
+          data: {
+            codeInsee,
+            nomCommune: mairie.nom,
+            coordonnees,
+            adresse: this.buildAdresse(mairie),
+          },
+          source: SERVICE_PUBLIC_SOURCE,
           responseTimeMs: Date.now() - startTime,
         };
       }
 
-      const coordonnees = this.extractCoordonnees(mairieRecord);
-
-      if (!coordonnees) {
-        return {
-          success: false,
-          error: `Coordonnées GPS non disponibles pour ${codeInsee}`,
-          source: "API Service Public",
-          responseTimeMs: Date.now() - startTime,
-        };
-      }
-
-      const adresse = this.buildAdresse(mairieRecord);
-
-      const responseTimeMs = Date.now() - startTime;
-
-      this.logger.log(
-        `Mairie ${mairieRecord.nom} (${codeInsee}): lat=${coordonnees.latitude.toFixed(5)}, lon=${coordonnees.longitude.toFixed(5)}`,
-      );
-
-      return {
-        success: true,
-        data: {
-          codeInsee,
-          nomCommune: mairieRecord.nom,
-          coordonnees,
-          adresse,
-        },
-        source: "API Service Public",
-        responseTimeMs,
-      };
-    } catch (error) {
-      const responseTimeMs = Date.now() - startTime;
-
-      if ((error as any).response?.status === 404) {
-        this.logger.warn(`Mairie non trouvée pour ${codeInsee} (404)`);
-        return {
-          success: false,
-          error: `Mairie non trouvée pour le code INSEE ${codeInsee}`,
-          source: "API Service Public",
-          responseTimeMs,
-        };
-      }
-
-      this.logger.error(`Erreur API Service Public pour ${codeInsee}:`, (error as Error).stack);
-
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Erreur API Service Public",
-        source: "API Service Public",
-        responseTimeMs,
-      };
+      return this.echec(`Coordonnées GPS non disponibles pour ${codeInsee}`, startTime);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur API Service Public";
+      this.logger.warn(`Erreur API Service Public pour ${codeInsee} : ${message}`);
+      return this.echec(message, startTime);
     }
   }
 
-  /**
-   * Trouve l'enregistrement de la mairie dans les résultats
-   */
-  private findMairieRecord(results: ServicePublicRecord[]): ServicePublicRecord | null {
-    for (const record of results) {
-      if (this.isMairieRecord(record)) {
-        return record;
-      }
-    }
-
-    return null;
+  private echec(error: string, startTime: number): ApiResponse<ServicePublicServiceResponse> {
+    return {
+      success: false,
+      error,
+      source: SERVICE_PUBLIC_SOURCE,
+      responseTimeMs: Date.now() - startTime,
+    };
   }
 
-  /**
-   * Vérifie si un enregistrement correspond à une mairie
-   */
+  // Fiches de type mairie, la principale d'abord : une commune nouvelle en compte plusieurs
+  // (mairies annexes ou déléguées), numérotées par `ancien_code_pivot`.
+  private trierMairies(results: ServicePublicRecord[]): ServicePublicRecord[] {
+    return results
+      .filter((record) => this.isMairieRecord(record))
+      .sort((a, b) => this.rangMairie(a).localeCompare(this.rangMairie(b)));
+  }
+
+  // Une fiche sans rang passe après les fiches numérotées
+  private rangMairie(record: ServicePublicRecord): string {
+    return record.ancien_code_pivot || "~";
+  }
+
+  // Le type de service fait foi, pas le nom : « Point-justice de la mairie de … » n'est pas une mairie
   private isMairieRecord(record: ServicePublicRecord): boolean {
-    if (record.nom?.toLowerCase().includes("mairie")) {
-      return true;
+    if (!record.pivot) {
+      return false;
     }
 
-    if (record.pivot) {
-      try {
-        const pivotData = JSON.parse(record.pivot) as ServicePublicPivotItem[];
-        return pivotData.some((p) => p.type_service_local === "mairie");
-      } catch (error) {
-        this.logger.warn(
-          `Impossible de parser pivot pour ${record.nom} :`,
-          (error as Error).message,
-        );
-      }
+    try {
+      const pivotData = JSON.parse(record.pivot) as ServicePublicPivotItem[];
+      return pivotData.some((p) => p.type_service_local === TYPE_SERVICE_MAIRIE);
+    } catch (error: unknown) {
+      this.logger.warn(`Pivot illisible pour ${record.nom} : ${(error as Error).message}`);
+      return false;
     }
-
-    return false;
   }
 
   /**

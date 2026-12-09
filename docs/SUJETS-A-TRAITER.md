@@ -227,6 +227,26 @@ Format d'une entrée :
 - **Écarté parce que** : arbitrage métier, hors correctif. Le calculateur classe Natura 2000, puis ZNIEFF, puis parc, puis réserve, alors que la réserve est la valeur la plus contraignante de la matrice : sur les 170 emprises de la route `rnn`, 4 sortent `reserve-naturelle`, les autres `natura-2000` (145), `znieff-type-1-2` (19) ou `parc-naturel-regional` (2, non scoré). Les 17 périmètres de protection comptent comme réserve (centre de Digne-les-Bains compris). Les parcs nationaux (`/nature/pn`) et les réserves de chasse et de faune sauvage (`/nature/rncf`) ne sont pas interrogés, les réserves régionales ne sont servies par aucune route
 - **Préalable** : décision de l'équipe métier sur l'ordre (la plus contraignante d'abord ?), sur les périmètres de protection et sur les protections à ajouter ; `parc-naturel-national` demande un score dans la matrice (cf. « Valeurs de zonage sans score dans la matrice »), donc une version d'algorithme
 
+### `siteEnCentreVille` à `false` quand la mairie est introuvable
+
+- **Origine** : correctif de la recherche de mairie (annuaire Service Public, décembre 2026)
+- **Écarté parce que** : `TransportEnrichissementService` pose `false` en cas d'échec, donc le
+  site est noté « hors centre-ville » et le critère compte dans la fiabilité alors que la donnée
+  manque ; passer à `undefined` change des indices et demande de vérifier l'affichage
+- **Préalable** : arbitrage métier sur la valeur d'un critère indisponible, et contrôle des
+  écrans qui lisent `siteEnCentreVille`
+
+### Évaluations calculées sans mairie dans les grandes communes
+
+- **Origine** : même correctif ; l'adapter ne lisait que 20 fiches par commune, et la mairie
+  d'environ 130 communes de plus de 20 fiches (Angers, Épinal, Besançon, Reims, Metz, Nancy…)
+  n'y figurait pas
+- **Écarté parce que** : 9 % des enrichissements hors cache et hors pré-chauffe sur 90 jours
+  portent un « hors centre-ville » par défaut, repris par leurs évaluations ; le rattrapage est
+  à mesurer avant de recalculer quoi que ce soit
+- **Préalable** : compter en production les évaluations et les lignes de la table attributaire
+  issues d'un enrichissement dont `sources_echouees` contient « API Service Public »
+
 ## Table attributaire
 
 ### Échelles EPCI et département
