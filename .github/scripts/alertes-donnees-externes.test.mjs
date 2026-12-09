@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   clientLocal,
+  domaineEchecs,
   domaineImports,
   domaineReleve,
   domaineSondes,
@@ -199,5 +200,89 @@ describe("référentiels vides", () => {
 
     await synchroniser([domaineImports(imports(42), CONTEXTE)], github, jour(3));
     assert.equal(ouvertes(github).length, 0);
+  });
+});
+
+describe("taux d'échec réel des sources", () => {
+  const mesure = (...sources) => ({
+    apis: [],
+    echecsReels: {
+      fenetreHeures: 24,
+      seuilTauxEchec: 0.3,
+      plancherAppels: 20,
+      sources: sources.map(([source, appels, echecs, statut]) => ({
+        source,
+        appels,
+        echecs,
+        tauxEchec: echecs / appels,
+        statut,
+      })),
+    },
+  });
+  const cassee = mesure(["GeoRisques-PPR", 137, 137, "en-echec"], ["Lovac", 137, 12, "normal"]);
+  const passageEchecs = (github, snapshot, date, precedent = null) =>
+    synchroniser([domaineEchecs(snapshot, precedent, CONTEXTE)].filter(Boolean), github, date);
+
+  it("attend un second relevé en échec avant d'ouvrir, puis ne duplique pas", async () => {
+    const github = clientLocal();
+
+    const premier = await passageEchecs(github, cassee, jour(1));
+    assert.deepEqual(
+      premier.map((a) => [a.action, a.cle]),
+      [["attendre", "GeoRisques-PPR"]],
+    );
+
+    const second = await passageEchecs(github, cassee, jour(2), cassee);
+    assert.deepEqual(
+      second.map((a) => a.action),
+      ["creer"],
+    );
+    const [issue] = ouvertes(github);
+    assert.equal(issue.titre, "Source en échec à l'enrichissement : GeoRisques-PPR");
+    assert.equal(issue.libelle, "api-externe");
+    assert.match(issue.corps, /100 % \(137 échecs sur 137 enrichissements réels\)/);
+
+    assert.deepEqual(await passageEchecs(github, cassee, jour(3), cassee), []);
+    const rappel = await passageEchecs(github, cassee, jour(9), cassee);
+    assert.deepEqual(
+      rappel.map((a) => a.action),
+      ["commenter"],
+    );
+  });
+
+  it("garde l'issue ouverte sans volume ou sans appel, la ferme sous le seuil", async () => {
+    const github = clientLocal();
+    await passageEchecs(github, cassee, jour(2), cassee);
+
+    const calme = mesure(["GeoRisques-PPR", 4, 4, "volume-insuffisant"]);
+    assert.deepEqual(await passageEchecs(github, calme, jour(3), cassee), []);
+    assert.deepEqual(await passageEchecs(github, mesure(), jour(4), calme), []);
+    assert.equal(ouvertes(github).length, 1);
+
+    const reparee = mesure(["GeoRisques-PPR", 60, 1, "normal"]);
+    const fermeture = await passageEchecs(github, reparee, jour(5), calme);
+    assert.deepEqual(
+      fermeture.map((a) => a.action),
+      ["fermer"],
+    );
+    assert.equal(ouvertes(github).length, 0);
+  });
+
+  it("ne touche à rien quand le relevé ne porte pas la mesure", async () => {
+    const github = clientLocal();
+    await passageEchecs(github, cassee, jour(2), cassee);
+
+    assert.equal(domaineEchecs({ apis: [], echecsReels: null }, cassee, CONTEXTE), null);
+    assert.deepEqual(await passageEchecs(github, { apis: [] }, jour(3), cassee), []);
+    assert.equal(ouvertes(github).length, 1);
+  });
+
+  it("ne confond pas une sonde et une source de même clé", async () => {
+    const github = clientLocal();
+    await passage(github, [enPanne404("Lovac")], jour(1));
+    const lovac = mesure(["Lovac", 137, 12, "normal"]);
+
+    assert.deepEqual(await passageEchecs(github, lovac, jour(2), lovac), []);
+    assert.equal(ouvertes(github).length, 1);
   });
 });

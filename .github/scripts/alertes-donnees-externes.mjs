@@ -86,6 +86,64 @@ export function domaineSondes(snapshot, precedent, contexte) {
   };
 }
 
+function pourcentage(taux) {
+  return `${Math.round(taux * 100)} %`;
+}
+
+// Échecs des vrais enrichissements des dernières 24 h : ce qu'une sonde ne voit pas, comme une
+// route qui répond mais que l'adapter lit mal (ADR-0063). Null si le relevé ne porte pas la mesure.
+export function domaineEchecs(snapshot, precedent, contexte) {
+  const mesure = snapshot.echecsReels;
+  if (!mesure) return null;
+  const veille = new Map((precedent?.echecsReels?.sources ?? []).map((s) => [s.source, s]));
+  const regle =
+    `au moins ${pourcentage(mesure.seuilTauxEchec)} d'échec sur ${mesure.plancherAppels} ` +
+    `enrichissements réels ou plus en ${mesure.fenetreHeures} h, deux relevés de suite`;
+
+  return {
+    type: "echecs",
+    libelle: "api-externe",
+    // Une source sans appel sur la fenêtre n'est pas rétablie pour autant
+    garderLesAbsentes: true,
+    sources: mesure.sources.map((source) => {
+      const bilan = `${source.echecs} échecs sur ${source.appels} enrichissements réels`;
+      return {
+        cle: source.source,
+        enPanne:
+          source.statut === "en-echec"
+            ? true
+            : source.statut === "volume-insuffisant"
+              ? null
+              : false,
+        signature: "taux",
+        // Une journée isolée d'échecs est un incident passager : il faut deux relevés de suite
+        confirmee: veille.get(source.source)?.statut === "en-echec",
+        titre: `Source en échec à l'enrichissement : ${source.source}`,
+        corps:
+          `En production, les enrichissements réels (hors cache, pré-chauffe comprise) ` +
+          `n'obtiennent plus la source \`${source.source}\` : le critère qui en dépend est ` +
+          `absent des analyses, ou faux si l'échec est lu comme une absence.\n\n` +
+          tableau([
+            ["Source", `\`${source.source}\``],
+            ["Taux d'échec", `${pourcentage(source.tauxEchec)} (${bilan})`],
+            ["Fenêtre", `${mesure.fenetreHeures} h avant le relevé`],
+            ["Règle d'alerte", regle],
+            ["Relevé du", dateLisible(contexte.releveLe)],
+            ["Page de suivi", contexte.pageSuivi],
+          ]) +
+          "\n\n**Que faire** : retrouver le service qui écrit cette source " +
+          "(`SourceEnrichissement`, `apps/api/src/enrichissement/services/shared/enrichissement.types.ts`), " +
+          "rejouer l'appel de son adapter sur une parcelle et lire l'erreur. Si les sondes de cette " +
+          "API sont au vert, la route répond mais l'adapter la lit mal, ou un quota est épuisé. " +
+          "Cette issue reçoit un rappel par semaine et se ferme seule quand le taux repasse sous " +
+          `le seuil.${lienRun(contexte)}`,
+        resume: `${pourcentage(source.tauxEchec)} d'échec (${bilan})`,
+        retour: `Le taux d'échec est revenu à ${pourcentage(source.tauxEchec)} (${bilan})`,
+      };
+    }),
+  };
+}
+
 export function domaineImports(statutImports, contexte) {
   return {
     type: "import",
@@ -226,7 +284,7 @@ export function planifier(domaines, issuesOuvertes, maintenant) {
 
     for (const issue of issues) {
       const source = sources.get(issue.cle);
-      if (source && source.enPanne !== false) continue;
+      if (source ? source.enPanne !== false : domaine.garderLesAbsentes) continue;
       const motif = source
         ? source.retour
         : `La source \`${issue.cle}\` n'est plus surveillée (retirée du registre)`;
@@ -475,6 +533,13 @@ async function main() {
     for (const api of enPanne) {
       console.log(`::warning::${api.name} en panne : ${api.error ?? "aucun message"}`);
     }
+    const enEchec = (snapshot.echecsReels?.sources ?? []).filter((s) => s.statut === "en-echec");
+    for (const source of enEchec) {
+      console.log(
+        `::warning::${source.source} en échec à l'enrichissement : ` +
+          `${source.echecs} sur ${source.appels} appels réels`,
+      );
+    }
   } else {
     console.log(`::error::Relevé ${contexte.environnement} impossible : ${erreur}`);
   }
@@ -492,6 +557,7 @@ async function main() {
     const domaines = [
       ...(scenario ? [] : [domaineReleve(erreur, contexte)]),
       ...(snapshot ? [domaineSondes(snapshot, precedent, contexte)] : []),
+      ...(snapshot ? [domaineEchecs(snapshot, precedent, contexte)].filter(Boolean) : []),
       ...(imports ? [domaineImports(imports, contexte)] : []),
     ].map(marque);
 
