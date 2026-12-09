@@ -6,6 +6,7 @@ import {
   domaineImports,
   domaineReleve,
   domaineSondes,
+  domaineTemoins,
   signatureSonde,
   synchroniser,
 } from "./alertes-donnees-externes.mjs";
@@ -284,5 +285,80 @@ describe("taux d'échec réel des sources", () => {
 
     assert.deepEqual(await passageEchecs(github, lovac, jour(2), lovac), []);
     assert.equal(ouvertes(github).length, 1);
+  });
+});
+
+describe("sites témoins", () => {
+  const temoin = (cle, statut, ecarts = []) => ({
+    cle,
+    identifiant: "41106000AK0352",
+    adresse: "41 avenue de l'Hôtel de Ville, 41600 Lamotte-Beuvron",
+    raison: "Parcelle en site Natura 2000",
+    statut,
+    ecarts,
+    sourcesEnEchec: statut === "indetermine" ? ["ApiCartoNature"] : [],
+    erreur: null,
+  });
+  const ecartNature = {
+    champ: "zonageEnvironnemental",
+    source: "ApiCartoNature",
+    attendu: '"natura-2000"',
+    obtenu: '"hors-zone"',
+  };
+  const passageTemoins = (github, resultats, date) =>
+    synchroniser([domaineTemoins(resultats, CONTEXTE)], github, date);
+
+  it("ouvre une issue dès le premier écart, la rappelle chaque semaine, puis la ferme", async () => {
+    const github = clientLocal();
+    const enEcart = [temoin("natura", "ecart", [ecartNature]), temoin("ppr", "conforme")];
+
+    const ouverture = await passageTemoins(github, enEcart, jour(1));
+    assert.deepEqual(
+      ouverture.map((a) => [a.action, a.cle]),
+      [["creer", "natura"]],
+    );
+    const [issue] = ouvertes(github);
+    assert.equal(issue.libelle, "site-temoin");
+    assert.equal(issue.titre, "Site témoin en écart : natura");
+    assert.match(
+      issue.corps,
+      /\| `zonageEnvironnemental` \| `ApiCartoNature` \| "natura-2000" \| "hors-zone" \|/,
+    );
+
+    assert.deepEqual(await passageTemoins(github, enEcart, jour(2)), []);
+    const rappel = await passageTemoins(github, enEcart, jour(8));
+    assert.deepEqual(
+      rappel.map((a) => a.action),
+      ["commenter"],
+    );
+
+    const fermeture = await passageTemoins(github, [temoin("natura", "conforme")], jour(9));
+    assert.deepEqual(
+      fermeture.map((a) => a.action),
+      ["fermer"],
+    );
+  });
+
+  it("n'ouvre ni ne ferme rien pour un témoin indéterminé", async () => {
+    const github = clientLocal();
+
+    assert.deepEqual(await passageTemoins(github, [temoin("natura", "indetermine")], jour(1)), []);
+
+    await passageTemoins(github, [temoin("natura", "ecart", [ecartNature])], jour(2));
+    assert.deepEqual(await passageTemoins(github, [temoin("natura", "indetermine")], jour(3)), []);
+    assert.equal(ouvertes(github).length, 1);
+  });
+
+  it("note un écart qui change de champ", async () => {
+    const github = clientLocal();
+    await passageTemoins(github, [temoin("natura", "ecart", [ecartNature])], jour(1));
+
+    const autre = { ...ecartNature, champ: "zonageReglementaire", source: "ApiCartoGPU" };
+    const actions = await passageTemoins(github, [temoin("natura", "ecart", [autre])], jour(2));
+
+    assert.deepEqual(
+      actions.map((a) => a.action),
+      ["commenter"],
+    );
   });
 });

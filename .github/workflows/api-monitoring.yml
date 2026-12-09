@@ -1,7 +1,8 @@
 name: API monitoring — check des APIs externes
 
 # Relève chaque jour l'état des sources externes. En production, une source en panne ouvre une
-# issue GitHub, rappelée chaque semaine et fermée au retour à la normale (ADR-0062).
+# issue GitHub, rappelée chaque semaine et fermée au retour à la normale (ADR-0062). Le même
+# relevé porte le taux d'échec réel des sources (ADR-0063) et rejoue les sites témoins (ADR-0064).
 # Le staging est relevé pour sa page /donnees-utilisees, sans issue : il interroge les mêmes
 # fournisseurs et doublerait chaque alerte.
 on:
@@ -59,7 +60,7 @@ jobs:
           SCENARIO: ${{ inputs.scenario_test || 'aucun' }}
         run: |
           node .github/scripts/alertes-donnees-externes.mjs \
-            --environnement production --issues --scenario "$SCENARIO"
+            --environnement production --issues --temoins --scenario "$SCENARIO"
 
   staging:
     name: Check staging

@@ -15,6 +15,7 @@ const DELAI_RELEVE_MS = 120_000;
 const LIBELLES = {
   "api-externe": { couleur: "b60205", description: "Source externe en panne (monitoring)" },
   "referentiel-vide": { couleur: "d93f0b", description: "Référentiel importé vide en base" },
+  "site-temoin": { couleur: "5319e7", description: "Site témoin dont l'enrichissement a changé" },
 };
 
 // --- Lecture du monitoring -------------------------------------------------------------------
@@ -139,6 +140,47 @@ export function domaineEchecs(snapshot, precedent, contexte) {
           `le seuil.${lienRun(contexte)}`,
         resume: `${pourcentage(source.tauxEchec)} d'échec (${bilan})`,
         retour: `Le taux d'échec est revenu à ${pourcentage(source.tauxEchec)} (${bilan})`,
+      };
+    }),
+  };
+}
+
+// Parcelles de référence rejouées par les vrais adapters : une valeur qui change alors que la
+// source dit avoir répondu, ce que ni la sonde ni le taux d'échec ne voient (ADR-0064)
+export function domaineTemoins(resultats, contexte) {
+  return {
+    type: "temoin",
+    libelle: "site-temoin",
+    sources: resultats.map((temoin) => {
+      const ecarts = temoin.ecarts ?? [];
+      const champs = ecarts.map((ecart) => ecart.champ).sort();
+      const lignes = ecarts
+        .map((e) => `| \`${e.champ}\` | \`${e.source}\` | ${e.attendu} | ${e.obtenu} |`)
+        .join("\n");
+      return {
+        cle: temoin.cle,
+        // Source en échec ou enrichissement impossible : la panne relève des autres alertes
+        enPanne: temoin.statut === "ecart" ? true : temoin.statut === "conforme" ? false : null,
+        signature: champs.join(","),
+        confirmee: true,
+        titre: `Site témoin en écart : ${temoin.cle}`,
+        corps:
+          `L'enrichissement du site témoin \`${temoin.cle}\` ne donne plus la valeur attendue ` +
+          "en production, alors que la source dit avoir répondu : les analyses des autres sites " +
+          "sont probablement faussées de la même façon.\n\n" +
+          tableau([
+            ["Parcelle", `\`${temoin.identifiant}\` — ${temoin.adresse}`],
+            ["Ce qu'elle vérifie", temoin.raison],
+            ["Relevé du", dateLisible(contexte.releveLe)],
+          ]) +
+          `\n\n| Champ | Source | Attendu | Obtenu |\n|---|---|---|---|\n${lignes}\n\n` +
+          "**Que faire** : enrichir la parcelle et lire la réponse de la source. Si l'adapter lit " +
+          "mal la source (route changée, échec lu comme une absence), le corriger. Si le terrain a " +
+          "vraiment changé (plan abrogé, zonage révisé), corriger l'attendu dans " +
+          "`apps/api/src/donnees-externes/sites-temoins.config.ts`. Cette issue reçoit un rappel " +
+          `par semaine et se ferme seule quand le site redevient conforme.${lienRun(contexte)}`,
+        resume: `Toujours en écart sur ${champs.map((c) => `\`${c}\``).join(", ")}`,
+        retour: "Le site témoin est de nouveau conforme",
       };
     }),
   };
@@ -449,6 +491,27 @@ async function relever(apiUrl, jeton) {
   return { precedent, snapshot, erreur, imports };
 }
 
+// Un témoin à la fois : un enrichissement complet prend 5 à 15 s, le routeur coupe à 30 s
+async function releverTemoins(apiUrl, jeton) {
+  const base = `${apiUrl.replace(/\/$/, "")}/api/donnees-externes/sites-temoins`;
+  const temoins = await lireJson(base);
+  const resultats = [];
+  for (const temoin of temoins) {
+    try {
+      resultats.push(
+        await lireJson(`${base}/${encodeURIComponent(temoin.cle)}/verification`, {
+          method: "POST",
+          headers: { "X-Refresh-Token": jeton, "Content-Type": "application/json" },
+        }),
+      );
+    } catch (cause) {
+      const erreur = cause instanceof Error ? cause.message : "erreur inconnue";
+      resultats.push({ ...temoin, statut: "indetermine", ecarts: [], sourcesEnEchec: [], erreur });
+    }
+  }
+  return resultats;
+}
+
 // Sonde fictive pour éprouver le workflow sur GitHub sans toucher aux vraies issues
 function releveDeScenario(scenario) {
   const enPanne = scenario === "panne";
@@ -513,6 +576,7 @@ async function main() {
       snapshot: fichierJson(options.snapshot),
       precedent: fichierJson(options.precedent),
       imports: fichierJson(options.imports),
+      temoins: typeof options.temoins === "string" ? fichierJson(options.temoins) : null,
       erreur: null,
     };
   } else {
@@ -522,9 +586,16 @@ async function main() {
     }
     if (!env.REFRESH_TOKEN) throw new Error("Secret API_REFRESH_TOKEN non configuré");
     releve = await relever(env.API_URL, env.REFRESH_TOKEN);
+    if (options.temoins && releve.snapshot) {
+      releve.temoins = await releverTemoins(env.API_URL, env.REFRESH_TOKEN).catch((cause) => {
+        console.log(`::warning::Relevé des sites témoins impossible : ${cause?.message ?? cause}`);
+        return null;
+      });
+    }
   }
 
   const { snapshot, precedent, imports, erreur } = releve;
+  const temoins = releve.temoins ?? null;
   if (snapshot) {
     const enPanne = snapshot.apis.filter((api) => api.status === "down");
     console.log(
@@ -543,6 +614,20 @@ async function main() {
   } else {
     console.log(`::error::Relevé ${contexte.environnement} impossible : ${erreur}`);
   }
+  if (temoins) {
+    const compte = (statut) => temoins.filter((t) => t.statut === statut).length;
+    console.log(
+      `Sites témoins : ${temoins.length} rejoués, ${compte("ecart")} en écart, ` +
+        `${compte("indetermine")} indéterminés`,
+    );
+    for (const temoin of temoins.filter((t) => t.statut !== "conforme")) {
+      const detail =
+        temoin.statut === "ecart"
+          ? temoin.ecarts.map((e) => `${e.champ} = ${e.obtenu}, attendu ${e.attendu}`).join(" ; ")
+          : (temoin.erreur ?? `sources en échec : ${temoin.sourcesEnEchec.join(", ")}`);
+      console.log(`::warning::Site témoin ${temoin.cle} ${temoin.statut} : ${detail}`);
+    }
+  }
 
   if (options.issues) {
     // Un scénario de test écrit sous d'autres libellés et titres : il ne croise jamais une vraie alerte
@@ -559,6 +644,7 @@ async function main() {
       ...(snapshot ? [domaineSondes(snapshot, precedent, contexte)] : []),
       ...(snapshot ? [domaineEchecs(snapshot, precedent, contexte)].filter(Boolean) : []),
       ...(imports ? [domaineImports(imports, contexte)] : []),
+      ...(temoins ? [domaineTemoins(temoins, contexte)] : []),
     ].map(marque);
 
     const github = options["github-local"]
