@@ -6,6 +6,7 @@ import {
   ETAPES_TUTORIEL_QGIS,
   texteParagraphe,
   QUESTIONS_TUTORIEL_QGIS,
+  URL_FICHIER_TEST_QGIS,
   URL_TELECHARGEMENT_EXTENSION,
 } from "./tutoriel-qgis";
 
@@ -46,6 +47,11 @@ describe("tutoriel de l'extension QGIS", () => {
   // Un lien vers la page des versions n'est pas un téléchargement : le bouton doit servir le ZIP
   it("télécharge le ZIP de la dernière version, sans numéro de version dans le lien", () => {
     expect(URL_TELECHARGEMENT_EXTENSION).toMatch(/\/releases\/latest\/download\/[a-z-]+\.zip$/);
+  });
+
+  // Lié depuis l'encart des prérequis et l'étape « Préparer » : même règle que le ZIP
+  it("sert le fichier exemple de la dernière version, sans numéro de version dans le lien", () => {
+    expect(URL_FICHIER_TEST_QGIS).toMatch(/\/releases\/latest\/download\/[a-z0-9-]+\.csv$/);
   });
 
   it("donne à chaque étape une ancre unique", () => {

@@ -7,6 +7,7 @@ import { TexteTutoriel } from "../components/TexteTutoriel";
 import {
   ETAPES_TUTORIEL_QGIS,
   QUESTIONS_TUTORIEL_QGIS,
+  URL_FICHIER_TEST_QGIS,
   URL_STANDARD_CNIG,
   URL_TELECHARGEMENT_EXTENSION,
   VERSION_QGIS_TESTEE,
@@ -47,6 +48,13 @@ export function TutorielQgisPage() {
               standard CNIG Friches
             </a>
             .
+          </li>
+          <li>
+            Pour un premier essai : un{" "}
+            <a href={URL_FICHIER_TEST_QGIS} download>
+              fichier exemple de 5 sites réels
+            </a>{" "}
+            (Montereau-Fault-Yonne, CSV), prêt à être analysé.
           </li>
         </ul>
         <a
