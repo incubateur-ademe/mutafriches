@@ -9,6 +9,7 @@ import type {
 } from "@mutafriches/shared-types";
 import { DatabaseService } from "../shared/database/database.service";
 import { API_MONITORING_ENTRIES, type ApiMonitoringEntry } from "./api-monitoring.config";
+import { EchecsSourcesService } from "./echecs-sources.service";
 
 /** Type structurel minimal d'une réponse HTTP (compatible AxiosResponse) */
 interface HttpResponseLike {
@@ -37,6 +38,7 @@ export class ApiMonitoringService {
   constructor(
     private readonly httpService: HttpService,
     private readonly database: DatabaseService,
+    private readonly echecsSources: EchecsSourcesService,
   ) {}
 
   /**
@@ -85,7 +87,12 @@ export class ApiMonitoringService {
       );
     });
 
-    return { checkedAt: snapshot.checkedAt, apis, summary: this.resumer(apis) };
+    return {
+      checkedAt: snapshot.checkedAt,
+      apis,
+      summary: this.resumer(apis),
+      echecsReels: snapshot.echecsReels ?? null,
+    };
   }
 
   private resumer(apis: ApiHealthItem[]): ApiMonitoringSnapshot["summary"] {
@@ -126,6 +133,8 @@ export class ApiMonitoringService {
       checkedAt: new Date().toISOString(),
       apis,
       summary,
+      // Ce que les sondes ne voient pas : les échecs des vrais enrichissements (ADR-0063)
+      echecsReels: await this.echecsSources.mesurer(),
     };
 
     await this.persistSnapshot(snapshot);

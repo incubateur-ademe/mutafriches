@@ -47,7 +47,7 @@ export class DonneesExternesController {
   @ApiOperation({
     summary: "Dernier snapshot du monitoring des APIs externes",
     description:
-      "Renvoie le résultat du dernier cycle de health-check enregistré en base (table `api_health_snapshots`). Le cycle est déclenché quotidiennement par le workflow GitHub Actions `api-monitoring.yml`. Réponse cacheable (TTL 300s).",
+      "Renvoie le résultat du dernier cycle de health-check enregistré en base (table `api_health_snapshots`), avec le taux d'échec de chaque source sur les enrichissements réels des 24 heures précédentes (`echecsReels`). Le cycle est déclenché quotidiennement par le workflow GitHub Actions `api-monitoring.yml`. Réponse cacheable (TTL 300s).",
   })
   @ApiResponse({ status: 200, description: "Snapshot des APIs externes" })
   @ApiStandardErrors()

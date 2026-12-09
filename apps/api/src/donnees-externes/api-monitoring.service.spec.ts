@@ -10,6 +10,7 @@ import type {
 import { ApiMonitoringService } from "./api-monitoring.service";
 import { DatabaseService } from "../shared/database/database.service";
 import { API_MONITORING_ENTRIES } from "./api-monitoring.config";
+import { construireEchecsReels, type EchecsSourcesService } from "./echecs-sources.service";
 
 function createMockDatabaseService() {
   return {
@@ -58,6 +59,7 @@ describe("ApiMonitoringService", () => {
   let service: ApiMonitoringService;
   let httpService: HttpService;
   let databaseService: DatabaseService;
+  let echecsSources: { mesurer: ReturnType<typeof vi.fn> };
   let dbExecute: ReturnType<typeof vi.fn>;
   let httpGet: ReturnType<typeof vi.fn>;
   let httpPost: ReturnType<typeof vi.fn>;
@@ -68,7 +70,12 @@ describe("ApiMonitoringService", () => {
     dbExecute = databaseService.db.execute as ReturnType<typeof vi.fn>;
     httpGet = httpService.get as ReturnType<typeof vi.fn>;
     httpPost = httpService.post as ReturnType<typeof vi.fn>;
-    service = new ApiMonitoringService(httpService, databaseService);
+    echecsSources = { mesurer: vi.fn().mockResolvedValue(null) };
+    service = new ApiMonitoringService(
+      httpService,
+      databaseService,
+      echecsSources as unknown as EchecsSourcesService,
+    );
     // Par défaut, db.execute renvoie un succès vide
     dbExecute.mockResolvedValue([]);
   });
@@ -142,6 +149,25 @@ describe("ApiMonitoringService", () => {
       expect(mesuree?.name).toBe(premiere.name);
       expect(mesuree?.category).toBe(premiere.category);
       expect(mesuree?.adapterFile).toBe(premiere.adapterFile);
+    });
+
+    it("restitue le taux d'échec réel stocké, null pour un snapshot antérieur", async () => {
+      const echecsReels = construireEchecsReels([
+        { source: "GeoRisques-PPR", appels: 40, echecs: 38 },
+      ]);
+      const stored: ApiMonitoringSnapshot = {
+        checkedAt: "2026-12-09T05:00:00.000Z",
+        apis: [],
+        summary: { up: 0, slow: 0, down: 0, nonTeste: 0 },
+        echecsReels,
+      };
+      dbExecute.mockResolvedValueOnce([{ data: stored, checked_at: new Date() }]);
+      expect((await service.getLatestSnapshot()).echecsReels).toEqual(echecsReels);
+
+      dbExecute.mockResolvedValueOnce([
+        { data: { ...stored, echecsReels: undefined }, checked_at: new Date() },
+      ]);
+      expect((await service.getLatestSnapshot()).echecsReels).toBeNull();
     });
 
     it("écarte une entrée présente au snapshot mais retirée du registre", async () => {
@@ -297,6 +323,19 @@ describe("ApiMonitoringService", () => {
       const totalFromSummary = result.summary.up + result.summary.slow + result.summary.down;
       expect(totalFromSummary).toBe(result.apis.length);
       expect(result.apis.length).toBe(API_MONITORING_ENTRIES.length);
+    });
+
+    it("joint au snapshot le taux d'échec réel des sources", async () => {
+      const echecsReels = construireEchecsReels([
+        { source: "GeoRisques-PPR", appels: 40, echecs: 38 },
+      ]);
+      echecsSources.mesurer.mockResolvedValueOnce(echecsReels);
+      httpGet.mockImplementation(reponseConforme);
+      httpPost.mockImplementation(reponseConforme);
+
+      const result = await service.runHealthCheck();
+
+      expect(result.echecsReels).toEqual(echecsReels);
     });
 
     it("inclut le checkedAt au format ISO", async () => {

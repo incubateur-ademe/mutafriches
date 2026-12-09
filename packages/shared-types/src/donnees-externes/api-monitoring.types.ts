@@ -41,6 +41,35 @@ export interface ApiHealthItem {
 }
 
 /**
+ * Lecture du taux d'échec d'une source sur les enrichissements réels de la fenêtre.
+ *
+ * - "normal"             : taux d'échec sous le seuil
+ * - "en-echec"           : taux d'échec au seuil ou au-delà, sur un volume suffisant
+ * - "volume-insuffisant" : trop peu d'appels pour conclure
+ */
+export type StatutEchecsSource = "normal" | "en-echec" | "volume-insuffisant";
+
+export interface EchecsSourceItem {
+  /** Nom de la source tel qu'écrit dans `enrichissements.sources_echouees` */
+  source: string;
+  /** Enrichissements réels (hors cache) qui ont appelé la source */
+  appels: number;
+  /** Parmi eux, ceux où la source a échoué */
+  echecs: number;
+  /** echecs / appels, entre 0 et 1 */
+  tauxEchec: number;
+  statut: StatutEchecsSource;
+}
+
+/** Taux d'échec réel par source, mesuré sur les enrichissements journalisés (ADR-0063) */
+export interface EchecsReels {
+  fenetreHeures: number;
+  seuilTauxEchec: number;
+  plancherAppels: number;
+  sources: EchecsSourceItem[];
+}
+
+/**
  * Snapshot complet d'un cycle de health-check, stocké dans
  * `api_health_snapshots.data` et retourné par GET /api/donnees-externes/apis.
  */
@@ -57,4 +86,6 @@ export interface ApiMonitoringSnapshot {
     /** APIs du registre jamais mesurées (ajoutées depuis le dernier cycle) */
     nonTeste: number;
   };
+  /** Absent d'un snapshot antérieur à la mesure, null si la lecture a échoué */
+  echecsReels?: EchecsReels | null;
 }
