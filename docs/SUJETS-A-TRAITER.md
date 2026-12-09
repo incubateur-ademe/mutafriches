@@ -313,13 +313,6 @@ Format d'une entrée :
   déclaration par structure : l'ADR-0055 rend la structure, le domaine, le prénom, le nom et
   l'adresse e-mail obligatoires
 
-### Suivi de consultation du tutoriel QGIS
-
-- **Origine** : tutoriel `/utiliser-mutafriches/extension-qgis`
-- **Écarté parce que** : un nouvel événement demande une migration de `type_evenement_enum`,
-  à grouper avec celle des événements de l'extension pour éviter deux migrations concurrentes
-- **Préalable** : sujet « Événements de l'extension QGIS »
-
 ### Événements de l'extension QGIS
 
 - **Origine** : plan d'implémentation QGIS, chantier M2

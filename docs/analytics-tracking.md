@@ -138,6 +138,25 @@ Conséquences pour l'analyse :
 
 L'onglet « Définitions » étant ouvert par défaut, ses consultations se lisent sur `consultation_comprendre_analyses` ; `consultation_onglet_comprendre_analyses` avec `onglet = definitions` ne compte que les retours depuis « Sources ». `donnees` est filtré par liste blanche côté API (`EvenementsService.sanitizeDonnees`) : toute nouvelle clé doit y être ajoutée, sinon elle est écartée sans erreur.
 
+## Pages vues et déclarations d'utilisation
+
+Deux événements servent aux entonnoirs de conversion (visite → page consultée → analyse ou déclaration).
+
+| `type_evenement` | Déclencheur | `donnees` |
+|---|---|---|
+| `page_vue` | Chaque page affichée : la page d'arrivée, puis tout changement de chemin | `page` (chemin, sans paramètres d'URL) |
+| `declaration_integrateur` | Déclaration acceptée par l'API depuis un formulaire du site (API, page personnalisée, iframe) | `canal`, `dejaDeclare`, `page` |
+
+À savoir avant d'écrire une requête :
+
+- **Disponibles à partir de leur mise en production** (décembre 2026). Avant, l'arrivée sur une page ne se lit que sur `visite` (page d'entrée de la session) et sur `consultation_comprendre_analyses` : un entonnoir par page ne remonte pas plus loin.
+- `visite` reste émis une fois par session, en plus de la `page_vue` de la page d'arrivée. Compter les sessions sur `visite`, les pages sur `page_vue`.
+- Une session a vu une page si elle porte un `page_vue` dont `donnees->>'page'` vaut ce chemin. `/utiliser-mutafriches` et ses sous-pages (`/utiliser-mutafriches/api`, `/extension-qgis`…) sont des chemins distincts : filtrer avec `LIKE '/utiliser-mutafriches%'` pour les regrouper.
+- `page_vue` ne porte pas `partenaire:<slug>` dans `integrateur` sur les pages partenaires, comme `visite` : les repérer par `donnees->>'page' LIKE '/partenaires/_%'`.
+- `page_vue` est aussi émis en iframe (`mode_utilisation = 'iframe'`), où Matomo ne mesure rien.
+- `declaration_integrateur` n'est pas émis pour un domaine suspendu, ni par l'extension QGIS, qui déclare sans passer par le site. `dejaDeclare = true` : le domaine était déjà connu pour ce canal, aucune ligne n'a été créée dans `integrateurs`.
+- **Jamais de nom de structure dans l'événement**, et ne jamais rapprocher `declaration_integrateur` d'une ligne de `integrateurs` (par la date, par exemple) : l'identifiant visiteur désignerait alors une structure et son déclarant, ce que la mesure d'audience exemptée de consentement interdit. L'entonnoir s'arrête au canal déclaré ; l'activité d'une structure se lit à part, sur `evaluations.integrateur = integrateurs.cle_stats`.
+
 ## État de la mesure
 
 - **Avant le 2026-06-29** : pas de `visitor_id`, la récurrence n'est mesurable que par `session_id` (une visite). Les chiffres sont une **borne basse indicative**.
