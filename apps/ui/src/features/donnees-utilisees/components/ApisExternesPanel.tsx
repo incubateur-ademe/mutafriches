@@ -79,6 +79,8 @@ export function ApisExternesPanel() {
   const grouped = useMemo(() => groupByCategory(snapshot?.apis ?? []), [snapshot]);
   const noSnapshotYet = snapshot !== null && snapshot.checkedAt === null;
   const nonTestees = snapshot?.summary.nonTeste ?? 0;
+  const echecsReels = snapshot?.echecsReels ?? null;
+  const sourcesEnEchec = echecsReels?.sources.filter((s) => s.statut === "en-echec") ?? [];
 
   return (
     <>
@@ -135,6 +137,23 @@ export function ApisExternesPanel() {
         </div>
       )}
 
+      {snapshot && snapshot.checkedAt && sourcesEnEchec.length > 0 && (
+        <div className="fr-alert fr-alert--warning fr-mb-4w">
+          <h3 className="fr-alert__title">
+            {sourcesEnEchec.length} source{sourcesEnEchec.length > 1 ? "s" : ""} en échec dans les
+            analyses réelles
+          </h3>
+          <ul>
+            {sourcesEnEchec.map((source) => (
+              <li key={source.source}>
+                <strong>{source.source}</strong> — {source.echecs} échecs sur {source.appels}{" "}
+                enrichissements en {echecsReels?.fenetreHeures} h
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {snapshot && snapshot.checkedAt && (
         <p className="fr-text--sm fr-mb-2w">
           Dernier check : <strong>{formatDate(snapshot.checkedAt)}</strong> — UP :{" "}
@@ -142,6 +161,9 @@ export function ApisExternesPanel() {
           {snapshot.summary.down}
           {nonTestees > 0
             ? ` · Non encore vérifiée${nonTestees > 1 ? "s" : ""} : ${nonTestees}`
+            : ""}
+          {echecsReels
+            ? ` — Analyses réelles des ${echecsReels.fenetreHeures} dernières heures : ${echecsReels.sources.length} sources appelées, ${sourcesEnEchec.length} en échec`
             : ""}
         </p>
       )}
