@@ -358,15 +358,6 @@ describe("Parcelle ID Validation", () => {
       expect(isValidParcelId("2B004000AC0045")).toBe(true);
     });
 
-    it("should handle all DOM departments (971-976)", () => {
-      expect(isValidParcelId("971090000O0498")).toBe(true);
-      expect(isValidParcelId("972090000O0498")).toBe(true);
-      expect(isValidParcelId("973090000O0498")).toBe(true);
-      expect(isValidParcelId("974090000O0498")).toBe(true);
-      expect(isValidParcelId("975090000O0498")).toBe(true);
-      expect(isValidParcelId("976090000O0498")).toBe(true);
-    });
-
     it("should round-trip a DOM parcelle through pad and normalize", () => {
       for (const idu of ["97416000EL0140", "97209000O0498"]) {
         expect(normalizeParcelId(padParcelleSection(idu))).toBe(idu);
@@ -410,6 +401,128 @@ describe("Parcelle ID Validation", () => {
         expect(normalizeParcelId(withZeroPrefix)).toBe(expected);
         expect(isValidParcelId(withZeroPrefix)).toBe(true);
       });
+    });
+  });
+
+  // Un cas par territoire d'outre-mer présent au cadastre de l'IGN. IDU relevés sur apicarto le
+  // 2026-12-09 : le cadastre code le département « 97 » et la commune sur 3 chiffres, donc le
+  // code INSEE occupe les 5 premiers caractères, comme en métropole.
+  describe("Outre-mer : un cas par territoire", () => {
+    const TERRITOIRES = [
+      {
+        territoire: "Guadeloupe",
+        commune: "Basse-Terre",
+        idu: "97105000AT0143",
+        codeInsee: "97105",
+      },
+      {
+        territoire: "Martinique",
+        commune: "Fort-de-France",
+        idu: "97209000BH0011",
+        codeInsee: "97209",
+      },
+      { territoire: "Guyane", commune: "Cayenne", idu: "97302000AL0013", codeInsee: "97302" },
+      {
+        territoire: "Guyane",
+        commune: "Saint-Laurent-du-Maroni",
+        idu: "97311000AM0001",
+        codeInsee: "97311",
+      },
+      {
+        territoire: "La Réunion",
+        commune: "Saint-Denis",
+        idu: "97411000AK0001",
+        codeInsee: "97411",
+      },
+      {
+        territoire: "La Réunion",
+        commune: "Saint-Paul",
+        idu: "97415000AM0107",
+        codeInsee: "97415",
+      },
+      {
+        territoire: "La Réunion",
+        commune: "Saint-Pierre",
+        idu: "97416000EL0140",
+        codeInsee: "97416",
+      },
+      { territoire: "Mayotte", commune: "Mamoudzou", idu: "97611000AO0161", codeInsee: "97611" },
+      { territoire: "Mayotte", commune: "Dzaoudzi", idu: "97608000AK0117", codeInsee: "97608" },
+      {
+        territoire: "Saint-Barthélemy",
+        commune: "Saint-Barthélemy",
+        idu: "97701000AE0202",
+        codeInsee: "97701",
+      },
+      {
+        territoire: "Saint-Martin",
+        commune: "Saint-Martin",
+        idu: "97801000BP0001",
+        codeInsee: "97801",
+      },
+    ];
+
+    describe.each(TERRITOIRES)("$territoire ($commune, $idu)", ({ idu, codeInsee }) => {
+      it("accepte l'IDU à 14 caractères tel que l'IGN le renvoie", () => {
+        expect(idu).toHaveLength(14);
+        expect(isValidParcelId(idu)).toBe(true);
+        expect(sanitizeParcelIdForApi(idu)).toBe(idu);
+      });
+
+      it("commence par le code INSEE de la commune, sur 5 caractères", () => {
+        expect(idu.startsWith(codeInsee)).toBe(true);
+        expect(normalizeParcelId(idu).slice(0, 5)).toBe(codeInsee);
+        expect(padParcelleSection(idu).slice(0, 5)).toBe(codeInsee);
+      });
+
+      it("ne touche pas une section à 2 lettres", () => {
+        expect(normalizeParcelId(idu)).toBe(idu);
+        expect(padParcelleSection(idu)).toBe(idu);
+        expect(normalizeParcelId(padParcelleSection(idu))).toBe(idu);
+      });
+
+      // Section d'une lettre : forme construite sur le code INSEE réel de la commune.
+      it("préfixe puis retire le zéro d'une section à 1 lettre", () => {
+        const court = `${codeInsee}000A0001`;
+        const long = `${codeInsee}0000A0001`;
+
+        expect(isValidParcelId(court)).toBe(true);
+        expect(isValidParcelId(long)).toBe(true);
+        expect(padParcelleSection(court)).toBe(long);
+        expect(normalizeParcelId(long)).toBe(court);
+        expect(padParcelleSection(normalizeParcelId(long))).toBe(long);
+      });
+
+      it("garde le préfixe d'une commune absorbée", () => {
+        const idu = `${codeInsee}123AB0001`;
+
+        expect(isValidParcelId(idu)).toBe(true);
+        expect(normalizeParcelId(idu)).toBe(idu);
+        expect(padParcelleSection(idu)).toBe(idu);
+      });
+
+      it("refuse l'ancienne lecture à 15 caractères (département sur 3, commune sur 3)", () => {
+        expect(isValidParcelId(`${codeInsee}0000AB0001`)).toBe(false);
+      });
+    });
+
+    it("lit une section à 1 lettre réelle (Fort-de-France, IDU renvoyé par l'IGN)", () => {
+      expect(isValidParcelId("972090000A0003")).toBe(true);
+      expect(normalizeParcelId("972090000A0003")).toBe("97209000A0003");
+      expect(padParcelleSection("97209000A0003")).toBe("972090000A0003");
+    });
+
+    // Le format est accepté, l'absence se constate à l'appel : l'IGN ne renvoie aucune parcelle
+    // pour Saint-Pierre-et-Miquelon et refuse les codes 98x (cf. docs/SUJETS-A-TRAITER.md).
+    it.each([
+      ["Saint-Pierre-et-Miquelon", "97502000AB0001"],
+      ["Wallis-et-Futuna", "98613000AB0001"],
+      ["Polynésie française", "98735000AB0001"],
+      ["Nouvelle-Calédonie", "98818000AB0001"],
+    ])("accepte le format d'un territoire hors cadastre IGN (%s)", (_territoire, idu) => {
+      expect(isValidParcelId(idu)).toBe(true);
+      expect(normalizeParcelId(idu)).toBe(idu);
+      expect(padParcelleSection(idu)).toBe(idu);
     });
   });
 });

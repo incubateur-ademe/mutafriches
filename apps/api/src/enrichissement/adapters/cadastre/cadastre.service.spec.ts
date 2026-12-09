@@ -62,8 +62,19 @@ describe("CadastreService", () => {
     ["métropole, section à 1 lettre", "07019000B2188", "07019", "0B", "2188"],
     ["métropole, section préfixée d'un zéro", "070190000B2188", "07019", "0B", "2188"],
     ["Corse", "2A004000AC0045", "2A004", "AC", "0045"],
-    ["La Réunion, section à 2 lettres", "97416000EL0140", "97416", "EL", "0140"],
-    ["Martinique, section à 1 lettre", "972090000O0498", "97209", "0O", "0498"],
+    // Outre-mer : IDU réels relevés au cadastre IGN (apicarto), un par territoire couvert
+    ["Guadeloupe", "97105000AT0143", "97105", "AT", "0143"],
+    ["Martinique, section à 2 lettres", "97209000BH0011", "97209", "BH", "0011"],
+    ["Martinique, section à 1 lettre préfixée", "972090000O0498", "97209", "0O", "0498"],
+    ["Martinique, section à 1 lettre", "97209000A0003", "97209", "0A", "0003"],
+    ["Guyane, Cayenne", "97302000AL0013", "97302", "AL", "0013"],
+    ["Guyane, Saint-Laurent-du-Maroni", "97311000AM0001", "97311", "AM", "0001"],
+    ["La Réunion, Saint-Denis", "97411000AK0001", "97411", "AK", "0001"],
+    ["La Réunion, Saint-Pierre", "97416000EL0140", "97416", "EL", "0140"],
+    ["Mayotte, Mamoudzou", "97611000AO0161", "97611", "AO", "0161"],
+    ["Mayotte, Dzaoudzi", "97608000AK0117", "97608", "AK", "0117"],
+    ["Saint-Barthélemy", "97701000AE0202", "97701", "AE", "0202"],
+    ["Saint-Martin", "97801000BP0001", "97801", "BP", "0001"],
     ["Paris, arrondissement ramené à la commune", "75113000DL0052", "75056", "DL", "0052"],
   ])(
     "interroge l'IGN avec un code INSEE de 5 caractères (%s)",
@@ -95,6 +106,56 @@ describe("CadastreService", () => {
       coordonnees: { latitude: -21.3447, longitude: 55.4843 },
     });
   });
+
+  it.each([
+    ["Guadeloupe", "97105000AT0143", "97105"],
+    ["Martinique", "97209000BH0011", "97209"],
+    ["Guyane", "97302000AL0013", "97302"],
+    ["La Réunion", "97416000EL0140", "97416"],
+    ["Mayotte", "97611000AO0161", "97611"],
+    ["Saint-Barthélemy", "97701000AE0202", "97701"],
+    ["Saint-Martin", "97801000BP0001", "97801"],
+  ])("renvoie l'identifiant et le code INSEE inchangés (%s)", async (_cas, idu, insee) => {
+    repondre(idu, insee, "Commune");
+
+    const resultat = await service.getParcelleInfo(idu);
+
+    expect(resultat.data).toMatchObject({ identifiant: idu, codeInsee: insee });
+  });
+
+  it("refuse l'ancien identifiant d'outre-mer à 15 caractères sans appeler l'IGN", async () => {
+    const resultat = await service.getParcelleInfo("974160000EL0140");
+
+    expect(resultat.success).toBe(false);
+    expect(httpGet).not.toHaveBeenCalled();
+  });
+
+  // Saint-Pierre-et-Miquelon : l'IGN répond 200 avec une collection vide.
+  it("renvoie un échec quand le territoire n'a aucune parcelle au cadastre IGN", async () => {
+    httpGet.mockReturnValue(of({ data: { features: [] } }));
+
+    const resultat = await service.getParcelleInfo("97502000AB0001");
+
+    expect(resultat.success).toBe(false);
+    expect(paramsEnvoyes()[0].code_insee).toBe("97502");
+  });
+
+  // Polynésie française, Nouvelle-Calédonie, Wallis-et-Futuna : « Invalid INSEE code » (400).
+  it.each([
+    ["Wallis-et-Futuna", "98613000AB0001", "98613"],
+    ["Polynésie française", "98735000AB0001", "98735"],
+    ["Nouvelle-Calédonie", "98818000AB0001", "98818"],
+  ])(
+    "renvoie un échec sans exception quand l'IGN refuse le code (%s)",
+    async (_cas, idu, insee) => {
+      httpGet.mockReturnValue(throwError(() => new Error("Request failed with status code 400")));
+
+      const resultat = await service.getParcelleInfo(idu);
+
+      expect(resultat.success).toBe(false);
+      expect(paramsEnvoyes()[0].code_insee).toBe(insee);
+    },
+  );
 
   it("refuse un identifiant invalide sans appeler l'IGN", async () => {
     const resultat = await service.getParcelleInfo("INVALIDE");
