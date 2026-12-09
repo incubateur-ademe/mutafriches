@@ -16,6 +16,13 @@
  * structure de la réponse en plus du simple code HTTP (cf section
  * "Évolution future" du plan).
  */
+import {
+  API_CARTO_BASE_URL,
+  API_CARTO_NATURE_DOC_URL,
+  LIBELLES_ROUTES_API_CARTO_NATURE,
+  ROUTES_API_CARTO_NATURE,
+} from "../enrichissement/adapters/api-carto/nature/api-carto-nature.constants";
+
 export interface ApiMonitoringEntry {
   key: string;
   name: string;
@@ -31,7 +38,7 @@ export interface ApiMonitoringEntry {
 }
 
 const GEORISQUES_BASE = "https://www.georisques.gouv.fr/api/v1";
-const APICARTO_BASE = "https://apicarto.ign.fr/api";
+const APICARTO_BASE = API_CARTO_BASE_URL;
 const GEORISQUES_DOC = "https://www.georisques.gouv.fr/doc-api";
 
 // Point de référence pour les checks géographiques : centroïde de Paris (75056)
@@ -68,6 +75,25 @@ function geoRisquesEntry(opts: {
     healthCheckMethod: "GET",
     healthCheckUrl: `${GEORISQUES_BASE}${opts.endpoint}?${queryParam}`,
   };
+}
+
+// Une sonde par route du module Nature : l'adapter les interroge toutes, et le retrait d'une
+// seule fausse le zonage environnemental sans toucher les autres. Hors zone, la route répond
+// 200 avec une collection vide : un 404 ne peut venir que d'une route retirée.
+function apiCartoNatureEntries(): ApiMonitoringEntry[] {
+  return Object.values(ROUTES_API_CARTO_NATURE).map((route) => ({
+    key: `apicarto${route.replace(/\//g, "-")}`,
+    name: `API Carto IGN — ${LIBELLES_ROUTES_API_CARTO_NATURE[route]}`,
+    category: "Environnement",
+    description: `${LIBELLES_ROUTES_API_CARTO_NATURE[route]} (zonage environnemental)`,
+    docUrl: API_CARTO_NATURE_DOC_URL,
+    adapterFile:
+      "apps/api/src/enrichissement/adapters/api-carto/nature/api-carto-nature.service.ts",
+    baseUrl: APICARTO_BASE,
+    healthCheckMethod: "POST",
+    healthCheckUrl: `${APICARTO_BASE}${route}`,
+    healthCheckPayload: { geom: { type: "Point", coordinates: [2.3522, 48.8566] } },
+  }));
 }
 
 export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
@@ -223,24 +249,7 @@ export const API_MONITORING_ENTRIES: readonly ApiMonitoringEntry[] = [
     // Les routes /gaspar/ppr{n,t,m} partagent le même service : une seule est sondée
     query: `longitude=${TEST_LONGITUDE}&latitude=${TEST_LATITUDE}`,
   }),
-  {
-    key: "apicarto-nature",
-    name: "API Carto IGN — Nature",
-    category: "Environnement",
-    description: "Natura 2000, ZNIEFF, parcs naturels régionaux, réserves",
-    docUrl: "https://apicarto.ign.fr/api/doc/nature",
-    adapterFile:
-      "apps/api/src/enrichissement/adapters/api-carto/nature/api-carto-nature.service.ts",
-    baseUrl: APICARTO_BASE,
-    healthCheckMethod: "POST",
-    healthCheckUrl: `${APICARTO_BASE}/nature/znieff1`,
-    healthCheckPayload: {
-      geom: {
-        type: "Point",
-        coordinates: [2.3522, 48.8566],
-      },
-    },
-  },
+  ...apiCartoNatureEntries(),
   {
     key: "apicarto-gpu",
     name: "API Carto IGN — GPU",
