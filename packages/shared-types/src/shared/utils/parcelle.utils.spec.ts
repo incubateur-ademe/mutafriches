@@ -23,10 +23,15 @@ describe("Parcelle ID Validation", () => {
     });
 
     it("should normalize DOM parcelle with leading zero", () => {
-      // Section "0O" → "O"
-      // Format correct : 15 caractères → 14 caractères après normalisation
-      const result = normalizeParcelId("9720900000O0498");
-      expect(result).toBe("972090000O0498");
+      // Martinique, INSEE 97209 : section "0O" → "O" (14 → 13 caractères)
+      const result = normalizeParcelId("972090000O0498");
+      expect(result).toBe("97209000O0498");
+    });
+
+    it("should NOT normalize DOM parcelle with 2-letter section", () => {
+      // La Réunion, INSEE 97416 : IDU renvoyé tel quel par l'IGN
+      const result = normalizeParcelId("97416000EL0140");
+      expect(result).toBe("97416000EL0140");
     });
 
     it("should NOT normalize Corse case with 2-letter section", () => {
@@ -88,11 +93,20 @@ describe("Parcelle ID Validation", () => {
     });
 
     it("should validate DOM parcelle (before normalization)", () => {
-      expect(isValidParcelId("9720900000O0498")).toBe(true);
+      expect(isValidParcelId("972090000O0498")).toBe(true);
     });
 
     it("should validate DOM parcelle (after normalization)", () => {
-      expect(isValidParcelId("972090000O0498")).toBe(true);
+      expect(isValidParcelId("97209000O0498")).toBe(true);
+    });
+
+    it("should validate DOM parcelle with 2-letter section", () => {
+      expect(isValidParcelId("97416000EL0140")).toBe(true);
+    });
+
+    it("should reject DOM parcelle with a 3-character department (15 chars)", () => {
+      // Ancienne lecture erronée : département « 972 » + commune « 090 »
+      expect(isValidParcelId("9720900000O0498")).toBe(false);
     });
 
     it("should validate Paris parcelle", () => {
@@ -220,21 +234,27 @@ describe("Parcelle ID Validation", () => {
 
     describe("DOM-TOM", () => {
       it("should pad Martinique parcelle with section O", () => {
-        const result = padParcelleSection("972090000O0498");
-        expect(result).toBe("9720900000O0498");
-        expect(result.length).toBe(15);
+        const result = padParcelleSection("97209000O0498");
+        expect(result).toBe("972090000O0498");
+        expect(result.length).toBe(14);
       });
 
       it("should pad Guadeloupe parcelle with section A", () => {
-        const result = padParcelleSection("971230000A1234");
-        expect(result).toBe("9712300000A1234");
-        expect(result.length).toBe(15);
+        const result = padParcelleSection("97123000A1234");
+        expect(result).toBe("971230000A1234");
+        expect(result.length).toBe(14);
       });
 
       it("should not modify DOM parcelle with 2-letter section", () => {
-        const result = padParcelleSection("971230000AB1234");
-        expect(result).toBe("971230000AB1234");
-        expect(result.length).toBe(15);
+        // Régression : la section « EL » était lue « L » puis préfixée (97416000E0L0140)
+        const result = padParcelleSection("97416000EL0140");
+        expect(result).toBe("97416000EL0140");
+        expect(result.length).toBe(14);
+      });
+
+      it("should not modify DOM parcelle already padded", () => {
+        const result = padParcelleSection("972090000O0498");
+        expect(result).toBe("972090000O0498");
       });
     });
 
@@ -319,7 +339,7 @@ describe("Parcelle ID Validation", () => {
       it("should validate both forms (padded and unpadded)", () => {
         const testCases = [
           { unpadded: "01020000A1234", padded: "010200000A1234" },
-          { unpadded: "972090000O0498", padded: "9720900000O0498" },
+          { unpadded: "97209000O0498", padded: "972090000O0498" },
           { unpadded: "2A004000A0045", padded: "2A0040000A0045" },
         ];
 
@@ -339,12 +359,18 @@ describe("Parcelle ID Validation", () => {
     });
 
     it("should handle all DOM departments (971-976)", () => {
-      expect(isValidParcelId("9710900000O0498")).toBe(true);
-      expect(isValidParcelId("9720900000O0498")).toBe(true);
-      expect(isValidParcelId("9730900000O0498")).toBe(true);
-      expect(isValidParcelId("9740900000O0498")).toBe(true);
-      expect(isValidParcelId("9750900000O0498")).toBe(true);
-      expect(isValidParcelId("9760900000O0498")).toBe(true);
+      expect(isValidParcelId("971090000O0498")).toBe(true);
+      expect(isValidParcelId("972090000O0498")).toBe(true);
+      expect(isValidParcelId("973090000O0498")).toBe(true);
+      expect(isValidParcelId("974090000O0498")).toBe(true);
+      expect(isValidParcelId("975090000O0498")).toBe(true);
+      expect(isValidParcelId("976090000O0498")).toBe(true);
+    });
+
+    it("should round-trip a DOM parcelle through pad and normalize", () => {
+      for (const idu of ["97416000EL0140", "97209000O0498"]) {
+        expect(normalizeParcelId(padParcelleSection(idu))).toBe(idu);
+      }
     });
 
     it("should handle single and double letter sections", () => {

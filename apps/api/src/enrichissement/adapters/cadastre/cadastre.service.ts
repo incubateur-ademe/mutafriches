@@ -21,6 +21,8 @@ import {
 } from "./cadastre.types";
 import { isProduction } from "../../../shared/utils";
 
+const LONGUEUR_CODE_INSEE = 5;
+
 @Injectable()
 export class CadastreService {
   private readonly logger = new Logger(CadastreService.name);
@@ -137,8 +139,8 @@ export class CadastreService {
    * Parse un identifiant parcellaire normalisé pour l'appel à l'API IGN Cadastre
    *
    * Format après normalisation :
-   * - DEPT(2-3) + COMMUNE(3) + COM_ABS(3) + SECTION(1-2) + NUMERO(4)
-   * - Longueur totale : 13-15 caractères
+   * - CODE_INSEE(5) + COM_ABS(3) + SECTION(1-2) + NUMERO(4)
+   * - Longueur totale : 13-14 caractères
    *
    * IMPORTANT:
    * 1. L'API IGN exige que la section fasse TOUJOURS 2 caractères (padding avec zéro si besoin)
@@ -159,19 +161,9 @@ export class CadastreService {
       return null;
     }
 
-    // Identifier la longueur du département
-    let deptLen = 2;
-    if (identifiant[0] === "9" && (identifiant[1] === "7" || identifiant[1] === "8")) {
-      deptLen = 3; // DOM (971-976)
-    } else if (
-      (identifiant[0] === "2" || identifiant[0] === "9") &&
-      (identifiant[1] === "A" || identifiant[1] === "B")
-    ) {
-      deptLen = 2; // Corse (2A, 2B)
-    }
-
-    // Code INSEE = département + commune (toujours 3 chiffres)
-    let codeInsee = identifiant.substring(0, deptLen + 3);
+    // Le code INSEE tient toujours sur 5 caractères, outre-mer compris : le cadastre code le
+    // département « 97 » et la commune « 416 », pas « 974 » et « 16 ».
+    let codeInsee = identifiant.substring(0, LONGUEUR_CODE_INSEE);
 
     // Résoudre les arrondissements (Paris, Lyon, Marseille)
     const resolution = resolveCodeInseeArrondissement(codeInsee);
@@ -186,13 +178,13 @@ export class CadastreService {
     const numero = identifiant.substring(identifiant.length - 4);
 
     // COM_ABS + SECTION = tout ce qui reste entre commune et numéro
-    const comAbsAndSection = identifiant.substring(deptLen + 3, identifiant.length - 4);
+    const comAbsAndSection = identifiant.substring(LONGUEUR_CODE_INSEE, identifiant.length - 4);
 
     // COM_ABS fait toujours 3 caractères
     // SECTION fait 1 ou 2 caractères (le reste après COM_ABS)
-    if (comAbsAndSection.length < 4) {
+    if (comAbsAndSection.length < 4 || comAbsAndSection.length > 5) {
       this.logger.warn(
-        `Format IDU invalide: comAbsAndSection trop court (${comAbsAndSection.length} car)`,
+        `Format IDU invalide: COM_ABS et section sur ${comAbsAndSection.length} caractères`,
       );
       return null;
     }

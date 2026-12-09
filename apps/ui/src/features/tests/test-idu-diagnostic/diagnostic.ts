@@ -39,18 +39,18 @@ export interface DiagnosticResult {
 
 /**
  * Découpe un IDU normalisé (section paddée à 2 car.) en composants.
- * Gère métropole (dépt 2 car.), DOM (97x, 3 car.) et Corse (2A/2B).
+ * Le code INSEE tient sur 5 caractères partout : en outre-mer, le département (974) et la
+ * commune (416) s'y chevauchent.
  */
 export function parseIdu(iduPad: string): IduParts {
   const departement = extraireDepartement(iduPad);
 
-  const rest = iduPad.slice(departement.length); // commune(3) + préfixe(3) + section(2) + numéro(4)
-  const commune = rest.slice(0, 3);
-  const prefixe = rest.slice(3, 6);
-  const numero = rest.slice(-4);
-  const section = rest.slice(6, rest.length - 4);
+  const codeInsee = iduPad.slice(0, 5);
+  const prefixe = iduPad.slice(5, 8);
+  const numero = iduPad.slice(-4);
+  const section = iduPad.slice(8, iduPad.length - 4);
 
-  return { departement, codeInsee: departement + commune, prefixe, section, numero };
+  return { departement, codeInsee, prefixe, section, numero };
 }
 
 interface CommuneInfo {

@@ -10,6 +10,10 @@ describe("extraireCodeInsee", () => {
     expect(extraireCodeInsee("2a0040000B0045")).toBe("2A004");
   });
 
+  it("extrait le code INSEE d'outre-mer sur 5 caractères", () => {
+    expect(extraireCodeInsee("97416000EL0140")).toBe("97416");
+  });
+
   it("résout les arrondissements (Paris) vers le code commune", () => {
     expect(extraireCodeInsee("75113000AB0001")).toBe("75056");
   });
@@ -31,7 +35,7 @@ describe("extraireDepartement", () => {
   });
 
   it("extrait un département DOM (3 chiffres)", () => {
-    expect(extraireDepartement("9740120000C001")).toBe("974");
+    expect(extraireDepartement("97416000EL0140")).toBe("974");
   });
 
   it("renvoie une chaîne vide si l'identifiant est absent ou trop court", () => {

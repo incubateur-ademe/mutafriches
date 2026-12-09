@@ -5,7 +5,7 @@ import {
   MAX_PARCELLES_PAR_SITE_API,
 } from "@mutafriches/shared-types";
 
-const FORMAT_CADASTRAL_DESCRIPTION = `Format : 14 caractères \`DDDCCCSSNNNNPP\` (département 3 chiffres, commune 3 chiffres, section 2 caractères, numéro 4 chiffres, parcelle 2 chiffres). Cas particuliers : Corse (\`2A\`/\`2B\`), DOM-TOM (départements \`971\`–\`976\`).`;
+const FORMAT_CADASTRAL_DESCRIPTION = `Format : 14 caractères \`IIIIIPPPSSNNNN\` (code INSEE de la commune sur 5 caractères, préfixe 3 chiffres, section 2 caractères, numéro 4 chiffres). Cas particuliers : Corse (\`2A\`/\`2B\`), outre-mer (code INSEE \`97416\` : \`97416000EL0140\`).`;
 
 /**
  * DTO Swagger pour l'enrichissement d'un site (mono ou multi-parcelle)

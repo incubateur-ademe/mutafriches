@@ -58,7 +58,13 @@ describe("parseIdu", () => {
 
   it("gère la Corse (2A/2B) et les DOM (97x)", () => {
     expect(parseIdu("2A004000AB0001").codeInsee).toBe("2A004");
-    expect(parseIdu("971200000C0500").codeInsee).toBe("971200");
+    expect(parseIdu("97416000EL0140")).toEqual({
+      departement: "974",
+      codeInsee: "97416",
+      prefixe: "000",
+      section: "EL",
+      numero: "0140",
+    });
   });
 });
 

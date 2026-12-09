@@ -77,9 +77,9 @@ Cette distinction est utilisée par le calcul de l'indice de fiabilité.
 
 ### Format des identifiants cadastraux
 
-14 caractères : \`DDDCCCSSNNNNPP\` (département 3 chiffres, commune 3 chiffres, section 2 caractères, numéro 4 chiffres, parcelle 2 chiffres).
+14 caractères : \`IIIIIPPPSSNNNN\` (code INSEE de la commune sur 5 caractères, préfixe 3 chiffres, section 2 caractères, numéro 4 chiffres).
 Exemples : \`25056000HZ0346\` (Besançon), \`49353000AV0202\` (Trélazé).
-Cas particuliers : Corse (\`2A\`/\`2B\`), DOM-TOM (départements \`971\`–\`976\`).
+Cas particuliers : Corse (\`2A\`/\`2B\`), outre-mer (\`97416000EL0140\` à Saint-Pierre de La Réunion, code INSEE \`97416\`).
 
 ### Liens utiles
 

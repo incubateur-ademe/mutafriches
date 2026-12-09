@@ -10,9 +10,8 @@ import { isValidParcelId } from "@mutafriches/shared-types";
  * Validateur custom pour les identifiants cadastraux francais
  *
  * Utilise la fonction isValidParcelId de shared-types qui gere :
- * - Metropole : 13-14 caracteres
- * - DOM-TOM (971-976) : 14-15 caracteres
- * - Corse (2A, 2B) : 13-14 caracteres
+ * - Metropole, outre-mer et Corse (2A, 2B) : 13-14 caracteres
+ * - Le code INSEE occupe toujours les 5 premiers caracteres (97416 a La Reunion)
  */
 @ValidatorConstraint({ name: "isValidParcelId", async: false })
 export class IsValidParcelIdConstraint implements ValidatorConstraintInterface {
@@ -24,7 +23,7 @@ export class IsValidParcelIdConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage(): string {
-    return "Format d'identifiant cadastral invalide. Attendu : 13-15 caracteres alphanumeriques (ex: 25056000HZ0346)";
+    return "Format d'identifiant cadastral invalide. Attendu : 13-14 caracteres alphanumeriques (ex: 25056000HZ0346)";
   }
 }
 
