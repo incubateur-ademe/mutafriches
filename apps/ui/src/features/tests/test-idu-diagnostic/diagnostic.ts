@@ -77,10 +77,11 @@ async function fetchCommune(codeInsee: string): Promise<CommuneInfo> {
  * Renvoie true si la parcelle est trouvée, false si absente, undefined en cas d'erreur.
  */
 async function geocodeParcelle(parts: IduParts): Promise<boolean | undefined> {
-  const municipalitycode = parts.codeInsee.slice(parts.departement.length);
+  // Découpage du cadastre, pas de l'INSEE : département sur 2 caractères, commune sur 3
+  // (« 97 » + « 416 » à La Réunion). Le géocodeur refuse « 974 » + « 16 ».
   const url =
-    `https://data.geopf.fr/geocodage/search?index=parcel&departmentcode=${parts.departement}` +
-    `&municipalitycode=${municipalitycode}&section=${parts.section}&number=${parts.numero}`;
+    `https://data.geopf.fr/geocodage/search?index=parcel&departmentcode=${parts.codeInsee.slice(0, 2)}` +
+    `&municipalitycode=${parts.codeInsee.slice(2)}&section=${parts.section}&number=${parts.numero}`;
   try {
     const res = await fetch(url);
     if (!res.ok) return undefined;
