@@ -56,9 +56,22 @@ describe("parseIdu", () => {
     });
   });
 
-  it("gère la Corse (2A/2B) et les DOM (97x)", () => {
+  it("gère la Corse (2A/2B)", () => {
     expect(parseIdu("2A004000AB0001").codeInsee).toBe("2A004");
-    expect(parseIdu("971200000C0500").codeInsee).toBe("971200");
+  });
+
+  // IDU réels relevés au cadastre IGN (apicarto), un par territoire d'outre-mer couvert.
+  it.each([
+    ["Guadeloupe", "97105000AT0143", "971", "97105", "AT", "0143"],
+    ["Martinique", "97209000BH0011", "972", "97209", "BH", "0011"],
+    ["Martinique, section à 1 lettre", "972090000A0003", "972", "97209", "0A", "0003"],
+    ["Guyane", "97302000AL0013", "973", "97302", "AL", "0013"],
+    ["La Réunion", "97416000EL0140", "974", "97416", "EL", "0140"],
+    ["Mayotte", "97611000AO0161", "976", "97611", "AO", "0161"],
+    ["Saint-Barthélemy", "97701000AE0202", "977", "97701", "AE", "0202"],
+    ["Saint-Martin", "97801000BP0001", "978", "97801", "BP", "0001"],
+  ])("découpe un IDU d'outre-mer (%s)", (_cas, idu, departement, codeInsee, section, numero) => {
+    expect(parseIdu(idu)).toEqual({ departement, codeInsee, prefixe: "000", section, numero });
   });
 });
 
@@ -101,6 +114,55 @@ describe("diagnostiquerIdu", () => {
     const r = await diagnostiquerIdu("920360000L0266");
     expect(r.statut).toBe("section-absente");
   });
+
+  const urlGeocodeur = (): URL => {
+    const appels = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    return new URL(appels.find((url) => url.includes("/geocodage/search")) as string);
+  };
+
+  // Le géocodeur IGN attend le découpage du cadastre : il refuse « 974 » + « 16 » (400).
+  it.each([
+    ["métropole", "920360000L0266", "92", "036"],
+    ["Corse", "2A004000AB0001", "2A", "004"],
+    ["Guadeloupe", "97105000AT0143", "97", "105"],
+    ["Martinique", "97209000BH0011", "97", "209"],
+    ["Guyane", "97302000AL0013", "97", "302"],
+    ["La Réunion", "97416000EL0140", "97", "416"],
+    ["Mayotte", "97611000AO0161", "97", "611"],
+    ["Saint-Barthélemy", "97701000AE0202", "97", "701"],
+    ["Saint-Martin", "97801000BP0001", "97", "801"],
+  ])(
+    "interroge le géocodeur avec un département sur 2 caractères (%s)",
+    async (_cas, idu, departement, commune) => {
+      mockedByRef.mockResolvedValue(fc(["0001"], 100));
+
+      await diagnostiquerIdu(idu);
+
+      const params = urlGeocodeur().searchParams;
+      expect(params.get("departmentcode")).toBe(departement);
+      expect(params.get("municipalitycode")).toBe(commune);
+    },
+  );
+
+  it.each([
+    ["Guadeloupe", "97105000AT0143", "97105", "AT", "0143"],
+    ["Martinique, section à 1 lettre", "97209000A0003", "97209", "0A", "0003"],
+    ["Guyane", "97302000AL0013", "97302", "AL", "0013"],
+    ["La Réunion", "97416000EL0140", "97416", "EL", "0140"],
+    ["Mayotte", "97611000AO0161", "97611", "AO", "0161"],
+    ["Saint-Barthélemy", "97701000AE0202", "97701", "AE", "0202"],
+    ["Saint-Martin", "97801000BP0001", "97801", "BP", "0001"],
+  ])(
+    "interroge le cadastre avec le code INSEE sur 5 caractères (%s)",
+    async (_cas, idu, codeInsee, section, numero) => {
+      mockedByRef.mockResolvedValue(fc([numero], 100));
+
+      const r = await diagnostiquerIdu(idu);
+
+      expect(r.statut).toBe("trouvee");
+      expect(mockedByRef).toHaveBeenCalledWith(codeInsee, section, numero);
+    },
+  );
 
   it("signale une erreur API", async () => {
     mockedByRef.mockResolvedValue(null);

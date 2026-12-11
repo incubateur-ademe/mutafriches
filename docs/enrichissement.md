@@ -107,6 +107,49 @@ Récupérer les données cadastrales de base et initialiser l'objet Site (mono o
    - Une parcelle non bâtie (surface 0) est une réponse valide, mise en cache comme les autres
    - Si la BDNB échoue (quota, panne) : valeur périmée du cache conservée si elle existe, sinon champ `surfaceBati` reste `undefined`, pas d'arrêt
 
+### Format de l'identifiant parcellaire
+
+L'identifiant (IDU) suit le découpage du cadastre, identique sur tout le territoire :
+
+| Position | Longueur | Contenu | Exemple (`97416000EL0140`) |
+|----------|----------|---------|----------------------------|
+| 1 à 5 | 5 | **Code INSEE de la commune** | `97416` (Saint-Pierre, La Réunion) |
+| 6 à 8 | 3 | Préfixe (`000`, ou code d'une commune absorbée) | `000` |
+| 9 à 10 | 2 | Section (une lettre est précédée d'un zéro : `0A`) | `EL` |
+| 11 à 14 | 4 | Numéro de parcelle | `0140` |
+
+**Règle** : le code INSEE est toujours les **5 premiers caractères** de l'identifiant, outre-mer
+compris. Aucun cas particulier par territoire.
+
+- Le cadastre (DGFiP, IGN) code le département sur 2 caractères et la commune sur 3 : `97` + `416`.
+  L'INSEE découpe les mêmes 5 caractères en `974` + `16`. Les deux lectures donnent `97416` ;
+  mélanger les deux (département sur 3, commune sur 3) donne un code à 6 caractères, que l'IGN
+  refuse. C'est l'erreur qui a fait échouer toutes les parcelles d'outre-mer de novembre 2025 à
+  décembre 2026.
+- L'identifiant fait 14 caractères, ou 13 quand la section d'une lettre est écrite sans son zéro
+  (`97209000A0003`). `padParcelleSection()` remet le zéro avant tout appel au cadastre.
+- Le département affiché à l'utilisateur reste le département administratif (`974`), lu sur le code
+  INSEE et non sur le découpage cadastral.
+- Corse : `2A` ou `2B` à la place de `20` (`2A004000AC0045`). Paris, Lyon, Marseille :
+  l'identifiant porte le code de l'arrondissement, ramené au code de la commune pour l'IGN.
+
+Couverture vérifiée au cadastre de l'IGN (apicarto, décembre 2026) :
+
+| Territoire | Codes INSEE | Au cadastre IGN | Exemple |
+|------------|-------------|-----------------|---------|
+| Guadeloupe | `971xx` | Oui | `97105000AT0143` (Basse-Terre) |
+| Martinique | `972xx` | Oui | `97209000BH0011` (Fort-de-France) |
+| Guyane | `973xx` | Oui | `97302000AL0013` (Cayenne) |
+| La Réunion | `974xx` | Oui | `97416000EL0140` (Saint-Pierre) |
+| Mayotte | `976xx` | Oui | `97611000AO0161` (Mamoudzou) |
+| Saint-Barthélemy | `97701` | Oui | `97701000AE0202` |
+| Saint-Martin | `97801` | Oui | `97801000BP0001` |
+| Saint-Pierre-et-Miquelon | `975xx` | **Non** : aucune parcelle renvoyée | — |
+| Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie | `986xx`, `987xx`, `988xx` | **Non** : code refusé par l'IGN | — |
+
+Un site des territoires absents échoue en `CADASTRE_INTROUVABLE` : la suite à donner est tracée
+dans `docs/SUJETS-A-TRAITER.md`.
+
 ### Mode multi-parcelle
 
 Lorsque plusieurs identifiants sont fournis (2 à 60 parcelles), le service effectue des calculs supplémentaires (cadastre interrogé par lots de 10 appels simultanés ; surface bâtie lue en cache puis demandée à la BDNB par appels groupés) :
@@ -1160,9 +1203,9 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 
 ### Identifiants cadastraux
 
-- **Format standard** : 14 caractères (ex: `25056000HZ0346`)
+- **Format standard** : 14 caractères (ex: `25056000HZ0346`), code INSEE sur les 5 premiers, outre-mer compris
 - **Padding section** : Section paddée avec `0` si < 2 caractères
-- **Support DOM-TOM** : Formats spécifiques Corse, DOM-TOM gérés
+- **Corse et outre-mer** : même format, `2A` / `2B` en Corse ; règle et couverture par territoire dans « Format de l'identifiant parcellaire » (domaine Cadastre)
 
 ### Gestion secrets
 

@@ -39,18 +39,18 @@ export interface DiagnosticResult {
 
 /**
  * Découpe un IDU normalisé (section paddée à 2 car.) en composants.
- * Gère métropole (dépt 2 car.), DOM (97x, 3 car.) et Corse (2A/2B).
+ * Le code INSEE tient sur 5 caractères partout : en outre-mer, le département (974) et la
+ * commune (416) s'y chevauchent.
  */
 export function parseIdu(iduPad: string): IduParts {
   const departement = extraireDepartement(iduPad);
 
-  const rest = iduPad.slice(departement.length); // commune(3) + préfixe(3) + section(2) + numéro(4)
-  const commune = rest.slice(0, 3);
-  const prefixe = rest.slice(3, 6);
-  const numero = rest.slice(-4);
-  const section = rest.slice(6, rest.length - 4);
+  const codeInsee = iduPad.slice(0, 5);
+  const prefixe = iduPad.slice(5, 8);
+  const numero = iduPad.slice(-4);
+  const section = iduPad.slice(8, iduPad.length - 4);
 
-  return { departement, codeInsee: departement + commune, prefixe, section, numero };
+  return { departement, codeInsee, prefixe, section, numero };
 }
 
 interface CommuneInfo {
@@ -77,10 +77,11 @@ async function fetchCommune(codeInsee: string): Promise<CommuneInfo> {
  * Renvoie true si la parcelle est trouvée, false si absente, undefined en cas d'erreur.
  */
 async function geocodeParcelle(parts: IduParts): Promise<boolean | undefined> {
-  const municipalitycode = parts.codeInsee.slice(parts.departement.length);
+  // Découpage du cadastre, pas de l'INSEE : département sur 2 caractères, commune sur 3
+  // (« 97 » + « 416 » à La Réunion). Le géocodeur refuse « 974 » + « 16 ».
   const url =
-    `https://data.geopf.fr/geocodage/search?index=parcel&departmentcode=${parts.departement}` +
-    `&municipalitycode=${municipalitycode}&section=${parts.section}&number=${parts.numero}`;
+    `https://data.geopf.fr/geocodage/search?index=parcel&departmentcode=${parts.codeInsee.slice(0, 2)}` +
+    `&municipalitycode=${parts.codeInsee.slice(2)}&section=${parts.section}&number=${parts.numero}`;
   try {
     const res = await fetch(url);
     if (!res.ok) return undefined;

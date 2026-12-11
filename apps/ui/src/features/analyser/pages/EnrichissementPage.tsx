@@ -27,7 +27,8 @@ export const EnrichissementPage: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const hasStartedEnrichment = useRef(false);
+  const [tentative, setTentative] = useState(0);
+  const derniereTentativeLancee = useRef<number | null>(null);
 
   const locationState = location.state as LocationState | null;
 
@@ -50,11 +51,11 @@ export const EnrichissementPage: React.FC = () => {
       return;
     }
 
-    // Guard contre les doubles appels (StrictMode React)
-    if (hasStartedEnrichment.current) {
+    // Un seul appel par tentative (StrictMode React rejoue l'effet)
+    if (derniereTentativeLancee.current === tentative) {
       return;
     }
-    hasStartedEnrichment.current = true;
+    derniereTentativeLancee.current = tentative;
 
     const enrichirSite = async () => {
       setIsLoading(true);
@@ -98,11 +99,12 @@ export const EnrichissementPage: React.FC = () => {
     };
 
     enrichirSite();
-  }, [identifiants, identifiantsKey, navigate, setEnrichmentData, track]);
+  }, [identifiants, identifiantsKey, navigate, setEnrichmentData, track, tentative]);
 
+  // Relance sur place : recharger la page appelait GET /enrichissement, qui est aussi une route d'API
   const handleRetry = () => {
     if (identifiants.length > 0) {
-      window.location.reload();
+      setTentative((precedente) => precedente + 1);
     } else {
       navigate(ROUTES.ANALYSER);
     }
