@@ -16,6 +16,7 @@ import {
   DistanceIte,
   ZonageAbcLogement,
   IlotChaleurUrbain,
+  TypeProprietaire,
 } from "@mutafriches/shared-types";
 
 /**
@@ -378,4 +379,19 @@ export class EnrichissementSwaggerDto implements IEnrichissementOutput {
     example: false,
   })
   siteReferencePollue: boolean;
+
+  @ApiProperty({
+    description:
+      "Type de propriétaire présumé d'après le fichier DGFiP des parcelles des personnes morales. Donnée non notée : elle présélectionne le critère saisi `typeProprietaire`, à confirmer. `null` si une parcelle du site n'a aucune personne morale propriétaire connue (le plus souvent un particulier) ; absent si le référentiel est indisponible",
+    enum: [
+      TypeProprietaire.PUBLIC,
+      TypeProprietaire.PRIVE,
+      TypeProprietaire.MIXTE,
+      TypeProprietaire.COPRO_INDIVISION,
+    ],
+    example: TypeProprietaire.PUBLIC,
+    required: false,
+    nullable: true,
+  })
+  typeProprietairePresume?: TypeProprietaire | null;
 }

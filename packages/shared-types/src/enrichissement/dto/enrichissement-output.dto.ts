@@ -11,6 +11,7 @@ import { TrameVerteEtBleue } from "../enums/trame-verte-bleue.enum";
 import { ZonageAbcLogement } from "../enums/zonage-abc-logement.enum";
 import { DistanceIte } from "../enums/distance-ite.enum";
 import { IlotChaleurUrbain } from "../enums/ilot-chaleur-urbain.enum";
+import { TypeProprietaire } from "../../evaluation/enums/type-proprietaire.enum";
 
 export interface GeometrieParcelleIdentifiee {
   identifiant: string;
@@ -88,6 +89,13 @@ export interface EnrichissementOutputDto {
 
   // Pollution - site signalé par ADEME, SIS, ICPE ou CASIAS (pré-sélection, non noté)
   siteReferencePollue: boolean;
+
+  /**
+   * Type de propriétaire présumé d'après le fichier DGFiP des personnes morales
+   * (pré-sélection, non noté). `null` si une parcelle du site n'a aucune personne morale
+   * propriétaire connue, absent si le référentiel est indisponible (ADR-0063).
+   */
+  typeProprietairePresume?: TypeProprietaire | null;
 
   // Zonages réglementaires
   zonageReglementaire?: ZonageReglementaire;

@@ -400,6 +400,24 @@ Ramenée à un booléen. En zone d'activité économique, très positif pour l'i
 | --- | --- |
 | Au sein d'une zone d'activité économique | 1 |
 
+### Fichiers des parcelles des personnes morales
+
+- **Type** : Référentiel local
+- **Opérateur** : DGFiP
+- **Documentation** : https://www.data.gouv.fr/datasets/fichiers-des-locaux-et-des-parcelles-des-personnes-morales
+
+**Champs récupérés**
+
+- Catégorie du propriétaire de chaque parcelle du site détenue par une personne morale (État, collectivité, établissement public, société HLM, société d'économie mixte, société ou association privée, copropriété ou bien non délimité), lue dans la situation au 1er janvier publiée chaque année (base `raw_parcelles_personnes_morales`, une ligne par commune). Ni la dénomination ni le SIREN du propriétaire ne sont conservés
+
+**Traitement dans l'algorithme**
+
+Aucun : la donnée n'entre ni dans le calcul de mutabilité ni dans la fiabilité. Elle présélectionne le critère saisi « Type de propriétaire », que l'utilisateur confirme ou corrige. Les biens des particuliers, des sociétés unipersonnelles et des entrepreneurs individuels ne figurent pas dans le fichier : dès qu'une parcelle du site en est absente, rien n'est présélectionné. Un office public de l'habitat est proposé en « Public », une société HLM en « Privé », une société d'économie mixte en « Mixte » (ADR-0063).
+
+**Critères d'évaluation alimentés**
+
+Aucun : cette source alimente une donnée informative, restituée à l'utilisateur sans effet sur l'indice de mutabilité ni sur la fiabilité.
+
 ## Critères saisis manuellement
 
 Ces critères ne proviennent pas d'une source externe : ils sont renseignés par l'utilisateur

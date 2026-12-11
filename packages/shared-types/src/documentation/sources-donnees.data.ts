@@ -356,6 +356,30 @@ export const SOURCES_DONNEES: SourceDonnees[] = [
       "d'OpenStreetMap, le reste de zones d'urbanisme à vocation économique. Un site dont le " +
       "centre est hors zone mais qui en recouvre une partie est déclaré hors zone (ADR-0049).",
   },
+  {
+    id: "parcelles-personnes-morales",
+    nom: "Fichiers des parcelles des personnes morales",
+    organisme: "DGFiP",
+    type: "referentiel-local",
+    urlDoc:
+      "https://www.data.gouv.fr/datasets/fichiers-des-locaux-et-des-parcelles-des-personnes-morales",
+    sourcesEnrichissement: [SourceEnrichissement.PARCELLES_PERSONNES_MORALES],
+    champsRecuperes: [
+      "Catégorie du propriétaire de chaque parcelle du site détenue par une personne morale " +
+        "(État, collectivité, établissement public, société HLM, société d'économie mixte, " +
+        "société ou association privée, copropriété ou bien non délimité), lue dans la " +
+        "situation au 1er janvier publiée chaque année (base `raw_parcelles_personnes_morales`, " +
+        "une ligne par commune). Ni la dénomination ni le SIREN du propriétaire ne sont conservés",
+    ],
+    traitementAlgo:
+      "Aucun : la donnée n'entre ni dans le calcul de mutabilité ni dans la fiabilité. Elle " +
+      "présélectionne le critère saisi « Type de propriétaire », que l'utilisateur confirme ou " +
+      "corrige. Les biens des particuliers, des sociétés unipersonnelles et des entrepreneurs " +
+      "individuels ne figurent pas dans le fichier : dès qu'une parcelle du site en est " +
+      "absente, rien n'est présélectionné. Un office public de l'habitat est proposé en « Public », " +
+      "une société HLM en « Privé », une " +
+      "société d'économie mixte en « Mixte » (ADR-0063).",
+  },
 ];
 
 /** Critères d'évaluation (avec poids) alimentés par une source, dérivés du registre autoritaire */

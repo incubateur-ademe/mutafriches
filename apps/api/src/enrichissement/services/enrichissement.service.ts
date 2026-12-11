@@ -19,6 +19,7 @@ import { UrbanismeEnrichissementService } from "./urbanisme/urbanisme-enrichisse
 import { IcuEnrichissementService } from "./climat/icu-enrichissement.service";
 import { QpvEnrichissementService } from "./qpv/qpv-enrichissement.service";
 import { ZaeEnrichissementService } from "./zae/zae-enrichissement.service";
+import { ProprieteEnrichissementService } from "./propriete/propriete-enrichissement.service";
 import { SaturationReseauEnrEnrichissementService } from "./reseau-electrique-enr/saturation-reseau-enr-enrichissement.service";
 import { RisquesNaturelsEnrichissementService } from "./risques-naturels/risques-naturels-enrichissement.service";
 import { RisquesTechnologiquesEnrichissementService } from "./risques-technologiques/risques-technologiques-enrichissement.service";
@@ -55,6 +56,7 @@ export class EnrichissementService {
     private readonly icuEnrichissement: IcuEnrichissementService,
     private readonly qpvEnrichissement: QpvEnrichissementService,
     private readonly zaeEnrichissement: ZaeEnrichissementService,
+    private readonly proprieteEnrichissement: ProprieteEnrichissementService,
     private readonly saturationReseauEnrEnrichissement: SaturationReseauEnrEnrichissementService,
     private readonly risquesNaturelsEnrichissement: RisquesNaturelsEnrichissementService,
     private readonly risquesTechnologiquesEnrichissement: RisquesTechnologiquesEnrichissementService,
@@ -252,6 +254,15 @@ export class EnrichissementService {
       const zaeResult = await this.zaeEnrichissement.enrichir(siteEval);
       this.mergeEnrichmentResult(zaeResult, sourcesUtilisees, champsManquants, sourcesEchouees);
 
+      // Type de propriétaire présumé (DGFiP, non noté) : présélectionne le critère saisi
+      const proprieteResult = await this.proprieteEnrichissement.enrichir(siteEval);
+      this.mergeEnrichmentResult(
+        proprieteResult,
+        sourcesUtilisees,
+        champsManquants,
+        sourcesEchouees,
+      );
+
       // 11. CALCULER LA FIABILITE
       const sourcesUniques = [...new Set(sourcesUtilisees)];
       const champsManquantsUniques = [...new Set(champsManquants)];
@@ -296,6 +307,7 @@ export class EnrichissementService {
         tauxLogementsVacants: siteEval.tauxLogementsVacants,
         presenceRisquesTechnologiques: siteEval.presenceRisquesTechnologiques,
         siteReferencePollue: siteEval.siteReferencePollue ?? false,
+        typeProprietairePresume: siteEval.typeProprietairePresume,
         zonageEnvironnemental: siteEval.zonageEnvironnemental,
         zonageReglementaire: siteEval.zonageReglementaire,
         zonagePatrimonial: siteEval.zonagePatrimonial,
@@ -581,6 +593,15 @@ export class EnrichissementService {
       const zaeResult = await this.zaeEnrichissement.enrichir(siteEval);
       this.mergeEnrichmentResult(zaeResult, sourcesUtilisees, champsManquants, sourcesEchouees);
 
+      // Type de propriétaire présumé (DGFiP, non noté) : présélectionne le critère saisi
+      const proprieteResult = await this.proprieteEnrichissement.enrichir(siteEval);
+      this.mergeEnrichmentResult(
+        proprieteResult,
+        sourcesUtilisees,
+        champsManquants,
+        sourcesEchouees,
+      );
+
       // 12. DETERMINER LE STATUT
       const sourcesUniques = [...new Set(sourcesUtilisees)];
       const champsManquantsUniques = [...new Set(champsManquants)];
@@ -629,6 +650,7 @@ export class EnrichissementService {
         tauxLogementsVacants: siteEval.tauxLogementsVacants,
         presenceRisquesTechnologiques: siteEval.presenceRisquesTechnologiques,
         siteReferencePollue: siteEval.siteReferencePollue ?? false,
+        typeProprietairePresume: siteEval.typeProprietairePresume,
         zonageEnvironnemental: siteEval.zonageEnvironnemental,
         zonageReglementaire: siteEval.zonageReglementaire,
         zonagePatrimonial: siteEval.zonagePatrimonial,
