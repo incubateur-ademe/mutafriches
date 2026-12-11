@@ -361,6 +361,8 @@ pnpm data:zones-contrainte-enr:preparer <capca.json>  # Régénérer le GeoJSON 
 pnpm db:import:all          # Importe tous les référentiels dont la table est vide (--force=<clé,…>, --only=<clé,…>, --strict) ; lancé par le postdeploy
 pnpm db:zae:import          # Importer les zones d'activité économique (Cerema Fusac)
 pnpm data:zae:preparer <fichier.gpkg>  # Régénérer le GeoJSON commité depuis le GeoPackage Fusac (ogr2ogr requis)
+pnpm db:parcelles-personnes-morales:import  # Importer les parcelles des personnes morales (DGFiP, type de propriétaire présumé)
+pnpm data:parcelles-personnes-morales:preparer <archive.zip>…  # Régénérer le fichier commité depuis les trois archives DGFiP (unzip requis ; --partiel pour un essai local)
 
 # Table attributaire (ADR-0053, pas un import : aucune entrée dans IMPORT_DATASETS)
 pnpm attributaire:peupler   # Recalcule la table depuis la base (--commune=<insee>, --dry-run, --si-necessaire au postdeploy)
@@ -456,6 +458,7 @@ Le test dédié (`versions.spec.ts`) garantit l'ordre chronologique ascendant st
 - **Référentiel local Réseaux de chaleur** (`raw_reseaux_chaleur`) : tracés des réseaux de chaleur et de froid, importés depuis France Chaleur Urbaine (`pnpm db:reseaux-chaleur:import`) — remplace l'appel live `/v1/eligibility`, qui mesure la distance sur une géométrie partielle pour environ 8 % des réseaux (ADR-0037)
 - **Référentiel local Zones de contrainte EnR** (`raw_zones_contrainte_enr`) : zones de postes sources saturées pour raccorder des projets EnR (Enedis/RTE), importées depuis un GeoJSON compressé commité (`scripts/data/zones-contrainte-enr.geojson.gz`), régénéré chaque mois à partir d'un fichier Enedis **téléchargé à la main** (protection anti-robots, pas d'API) — rappel par issue GitHub mensuelle (ADR-0046)
 - **Référentiel local ZAE** (`raw_zae`) : sites Fusac (Cerema) de type « zone d'activité économique », test spatial du centroïde, importés depuis un GeoJSON compressé commité (`scripts/data/zae-fusac.geojson.gz`), régénéré à chaque millésime à partir du GeoPackage **téléchargé à la main** (~10 Go décompressé, pas d'API) ; outre-mer exclu (ADR-0049)
+- **Référentiel local Parcelles des personnes morales** (`raw_parcelles_personnes_morales`) : catégorie de propriétaire des parcelles détenues par une personne morale (DGFiP, situation au 1er janvier), une ligne par commune aux parcelles encodées, importée depuis un fichier compressé commité (`scripts/data/parcelles-personnes-morales.txt.gz`), régénéré chaque année à partir de trois archives **téléchargées à la main** (~420 Mo). Sert `typeProprietairePresume`, qui présélectionne le critère saisi « Type de propriétaire » — **non noté, hors algorithme** ; les biens de particuliers n'y figurent pas (ADR-0063)
 - **Référentiel local ICU** (`raw_icu`) : îlots de chaleur urbain (CSTB), test spatial sur ~600 communes, importé à chaque millésime (`pnpm db:icu:import`) — **donnée informative, hors algorithme** (ADR-0034)
 
 ## Tests

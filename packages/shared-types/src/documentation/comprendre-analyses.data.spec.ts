@@ -39,6 +39,7 @@ describe("Données de la page « Comprendre les analyses »", () => {
 
   it("ne pré-remplit que des critères saisis, depuis des sources documentées", () => {
     expect(CRITERES_PRE_REMPLIS).toContain("presencePollution");
+    expect(CRITERES_PRE_REMPLIS).toContain("typeProprietaire");
     for (const cle of CRITERES_PRE_REMPLIS) {
       expect(CRITERES_METADATA[cle]?.saisie, cle).toBe("MANUELLE");
       const sources = getSourcesPreRemplissage(cle);
@@ -50,11 +51,20 @@ describe("Données de la page « Comprendre les analyses »", () => {
     expect(getSourcesPreRemplissage("surfaceSite")).toEqual([]);
   });
 
-  it("affiche chaque source documentée : par un critère, ou parmi les données hors calcul", () => {
+  it("affiche chaque source documentée : par un critère, un pré-remplissage ou une donnée hors calcul", () => {
     const sourcesDesCriteres = new Set(CRITERES_METADATA_LIST.map((c) => c.source));
+    const blocsPreRemplissage = new Set(
+      CRITERES_PRE_REMPLIS.flatMap((cle) =>
+        getSourcesPreRemplissage(cle).flatMap((source) => source.blocId ?? []),
+      ),
+    );
     const blocsSansCritere = SOURCES_DONNEES.filter(
-      (bloc) => !bloc.sourcesEnrichissement.some((s) => sourcesDesCriteres.has(s)),
+      (bloc) =>
+        !bloc.sourcesEnrichissement.some((s) => sourcesDesCriteres.has(s)) &&
+        !blocsPreRemplissage.has(bloc.id),
     ).map((bloc) => bloc.id);
+
+    expect([...blocsPreRemplissage]).toContain("parcelles-personnes-morales");
 
     expect(SOURCES_HORS_CALCUL.flatMap((s) => s.blocId ?? []).sort()).toEqual(
       blocsSansCritere.sort(),

@@ -132,6 +132,16 @@ export const IMPORT_DATASETS: readonly ImportDatasetDefinition[] = [
     source: "fichier",
   },
   {
+    key: "parcelles-personnes-morales",
+    label: "Parcelles des personnes morales (DGFiP)",
+    datasetNamePattern: "parcelles-personnes-morales",
+    countTable: "raw_parcelles_personnes_morales",
+    docUrl:
+      "https://www.data.gouv.fr/datasets/fichiers-des-locaux-et-des-parcelles-des-personnes-morales",
+    script: "import-parcelles-personnes-morales",
+    source: "fichier",
+  },
+  {
     key: "decoupage-administratif",
     label: "Découpage administratif (communes / EPCI)",
     datasetNamePattern: "decoupage-administratif-etalab-%",

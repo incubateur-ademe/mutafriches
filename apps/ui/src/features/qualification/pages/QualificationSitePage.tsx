@@ -13,6 +13,10 @@ import { SITE_FIELDS } from "../config/fields/site.fields";
 import { validateSiteForm } from "../config/validators";
 import { champBatiMasque, normaliserBati } from "../config/bati.coherence";
 import {
+  TOOLTIP_TYPE_PROPRIETAIRE_PRESELECTIONNE,
+  mentionTypePreRempli,
+} from "../config/type-proprietaire-presume";
+import {
   EnrichedInfoField,
   FormSelectField,
   PollutionField,
@@ -28,12 +32,16 @@ export const QualificationSitePage: React.FC = () => {
   const { track } = useEventTracking();
   // Raccordement eau déduit automatiquement de la surface bâtie enrichie (BDNB)
   const raccordementEauAuto = deriverRaccordementEau(state.enrichmentData?.surfaceBati);
+  // Type présumé par la DGFiP : présélectionné, l'utilisateur confirme ou corrige (ADR-0063)
+  const typeProprietairePresume = state.enrichmentData?.typeProprietairePresume;
   const hasTrackedVisit = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<SiteFormValues>({
     ...DEFAULT_SITE_VALUES,
     typeProprietaire:
-      (state.manualData?.typeProprietaire as SiteFormValues["typeProprietaire"]) || "",
+      (state.manualData?.typeProprietaire as SiteFormValues["typeProprietaire"]) ||
+      typeProprietairePresume ||
+      "",
     etatBatiInfrastructure:
       (state.manualData?.etatBatiInfrastructure as SiteFormValues["etatBatiInfrastructure"]) || "",
     presencePollution:
@@ -217,10 +225,11 @@ export const QualificationSitePage: React.FC = () => {
 
           <FormSelectField
             field={SITE_FIELDS.typeProprietaire}
+            mention={mentionTypePreRempli(typeProprietairePresume, values.typeProprietaire)}
             value={values.typeProprietaire}
             onChange={(v) => handleChange("typeProprietaire", v)}
             error={touched.typeProprietaire ? errors.typeProprietaire : undefined}
-            tooltip="Renseignez à quel type de propriétaire le site appartient. Cette donnée permet d'apprécier la dureté foncière."
+            tooltip={`Renseignez à quel type de propriétaire le site appartient. Cette donnée permet d'apprécier la dureté foncière. ${TOOLTIP_TYPE_PROPRIETAIRE_PRESELECTIONNE}`}
           />
         </div>
 

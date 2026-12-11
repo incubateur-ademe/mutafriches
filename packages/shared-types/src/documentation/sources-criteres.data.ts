@@ -11,6 +11,8 @@ export interface SourceCritereDoc {
   /** Format sous lequel la donnée est récupérée (API web, CSV, GeoJSON…) */
   format: string;
   urlDoc: string;
+  /** Bloc de SOURCES_DONNEES qui la documente, quand elle en a un à elle */
+  blocId?: string;
 }
 
 // `type` et `urlDoc` : seulement quand ils diffèrent du bloc SOURCES_DONNEES qui regroupe la source
@@ -116,9 +118,21 @@ export function getSourceCritere(critere: CritereMetadata): SourceCritereDoc | u
   };
 }
 
-// Référentiels qui pré-sélectionnent « Oui » à un critère saisi (pollution-detection.service.ts) :
-// l'utilisateur confirme ou corrige, et seule sa réponse est notée
+const urlDocBloc = (id: string): string => SOURCES_DONNEES.find((s) => s.id === id)?.urlDoc ?? "";
+
+// Référentiels qui pré-sélectionnent la réponse à un critère saisi (pollution-detection.service.ts,
+// propriete-enrichissement.service.ts) : l'utilisateur confirme ou corrige, seule sa réponse est notée
 const SOURCES_PRE_REMPLISSAGE: Record<string, SourceCritereDoc[]> = {
+  typeProprietaire: [
+    {
+      nom: "Parcelles des personnes morales",
+      producteur: "DGFiP",
+      type: "referentiel-local",
+      format: "CSV",
+      urlDoc: urlDocBloc("parcelles-personnes-morales"),
+      blocId: "parcelles-personnes-morales",
+    },
+  ],
   presencePollution: [
     {
       nom: "Sites et sols pollués",
@@ -168,11 +182,7 @@ export interface SourceHorsCalculDoc extends SourceCritereDoc {
   cle: string;
   /** Ce que la donnée indique à l'utilisateur */
   usage: string;
-  /** Bloc de SOURCES_DONNEES qui la documente, quand elle en a un à elle */
-  blocId?: string;
 }
-
-const urlDocBloc = (id: string): string => SOURCES_DONNEES.find((s) => s.id === id)?.urlDoc ?? "";
 
 // Sources affichées sous le tableau des critères : aucune n'alimente un critère noté
 export const SOURCES_HORS_CALCUL: SourceHorsCalculDoc[] = [

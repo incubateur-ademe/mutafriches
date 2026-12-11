@@ -1,12 +1,16 @@
 import React from "react";
+import { TypeProprietaire } from "@mutafriches/shared-types";
 import { FormSelectField } from "@features/qualification/components";
 import { SITE_FIELDS } from "@features/qualification/config/fields/site.fields";
 import { ENVIRONNEMENT_FIELDS } from "@features/qualification/config/fields/environnement.fields";
 import { champBatiMasque } from "@features/qualification/config/bati.coherence";
+import { mentionTypePresume } from "@features/qualification/config/type-proprietaire-presume";
 
 interface DonneesFormProps {
   values: Record<string, string>;
   onChange: (fieldName: string, value: string) => void;
+  /** Type de propriétaire présumé par la DGFiP : indiqué, jamais appliqué d'office (ADR-0063) */
+  typeProprietairePresume?: TypeProprietaire | null;
 }
 
 const ALL_FIELDS = [
@@ -33,7 +37,11 @@ const TOOLTIPS: Record<string, string> = {
     "Renseignez si votre site est concerné ou non par la présence d'une zone humide.",
 };
 
-export const DonneesForm: React.FC<DonneesFormProps> = ({ values, onChange }) => {
+export const DonneesForm: React.FC<DonneesFormProps> = ({
+  values,
+  onChange,
+  typeProprietairePresume,
+}) => {
   const champCache = champBatiMasque(values);
   return (
     <div>
@@ -48,6 +56,11 @@ export const DonneesForm: React.FC<DonneesFormProps> = ({ values, onChange }) =>
                   <FormSelectField
                     key={field.name}
                     field={field}
+                    mention={
+                      field.name === SITE_FIELDS.typeProprietaire.name
+                        ? mentionTypePresume(typeProprietairePresume, values[field.name] || "")
+                        : undefined
+                    }
                     value={values[field.name] || ""}
                     onChange={(value) => onChange(field.name, value)}
                     tooltip={TOOLTIPS[field.name]}

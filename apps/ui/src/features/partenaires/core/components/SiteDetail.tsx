@@ -215,7 +215,11 @@ export const SiteDetail: React.FC<SiteDetailProps> = ({
               defaultOpen={isQualPhase}
               highlight={isQualPhase}
             >
-              <DonneesForm values={manualData} onChange={onManualDataChange} />
+              <DonneesForm
+                values={manualData}
+                onChange={onManualDataChange}
+                typeProprietairePresume={enrichmentData.typeProprietairePresume}
+              />
 
               {!hasManualInput && (
                 <p className="fr-hint-text fr-mt-2w fr-mb-1w">

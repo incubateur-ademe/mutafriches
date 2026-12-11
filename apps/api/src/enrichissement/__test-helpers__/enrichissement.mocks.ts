@@ -81,6 +81,14 @@ interface MockZaeEnrichissementService {
   enrichir: Mock;
 }
 
+interface MockParcellesPersonnesMoralesRepository {
+  chercherCategories: Mock;
+}
+
+interface MockProprieteEnrichissementService {
+  enrichir: Mock;
+}
+
 interface MockZonesContrainteEnrRepository {
   findStatutZoneContenant: Mock;
 }
@@ -576,6 +584,24 @@ export function createMockZaeRepository(): MockZaeRepository {
  * Mock du ZaeEnrichissementService
  */
 export function createMockZaeEnrichissementService(): MockZaeEnrichissementService {
+  return {
+    enrichir: vi.fn(),
+  };
+}
+
+/**
+ * Mock du ParcellesPersonnesMoralesRepository
+ */
+export function createMockParcellesPersonnesMoralesRepository(): MockParcellesPersonnesMoralesRepository {
+  return {
+    chercherCategories: vi.fn(),
+  };
+}
+
+/**
+ * Mock du ProprieteEnrichissementService
+ */
+export function createMockProprieteEnrichissementService(): MockProprieteEnrichissementService {
   return {
     enrichir: vi.fn(),
   };

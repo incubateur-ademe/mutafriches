@@ -164,7 +164,7 @@ TRES_POSITIF = 2
 
 | Critère | Poids | Type |
 |---------|-------|------|
-| `typeProprietaire` | 1 | Enum (5 valeurs dont NE_SAIT_PAS) |
+| `typeProprietaire` | 1 | Enum (5 valeurs dont NE_SAIT_PAS) — présélectionné par `typeProprietairePresume` (DGFiP), saisie conservée (ADR-0063) |
 | `raccordementEau` | 1 | Enum (Oui / Non) — dérivé de `surfaceBati`, plus saisi (ADR-0019) |
 | `etatBatiInfrastructure` | 2 | Enum (7 valeurs) |
 | `presencePollution` | 2 | Enum (6 valeurs) |

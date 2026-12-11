@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquement les données d'une parcelle cadastrale en interrogeant une dizaine d'**APIs publiques externes** (dont GéoRisques, dont 16 endpoints sont appelés) et **11 bases locales** (9 PostGIS spatiales + les référentiels communaux LOVAC et zonage ABC), importées au déploiement (ADR-0050). La liste fait foi dans « Bases Locales » ci-dessous.
+Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquement les données d'une parcelle cadastrale en interrogeant une dizaine d'**APIs publiques externes** (dont GéoRisques, dont 16 endpoints sont appelés) et **12 bases locales** (9 PostGIS spatiales, les référentiels communaux LOVAC et zonage ABC, et les parcelles des personnes morales), importées au déploiement (ADR-0050). La liste fait foi dans « Bases Locales » ci-dessous.
 
 **Endpoint** : `POST /enrichissement`
 **Entrée** : Identifiant(s) cadastral(s) — mono-parcelle ou multi-parcelle (1 à 60 parcelles via l'API, 20 sur la carte)
@@ -36,7 +36,8 @@ Le module d'enrichissement est le cœur de Mutafriches. Il enrichit automatiquem
    ├─ CLIMAT / ICU (référentiel local raw_icu, informatif)
    ├─ QPV (référentiel local raw_qpv, ANCT)
    ├─ SATURATION RÉSEAU EnR (référentiel local raw_zones_contrainte_enr, Enedis/RTE)
-   └─ ZAE (référentiel local raw_zae, Cerema Fusac)
+   ├─ ZAE (référentiel local raw_zae, Cerema Fusac)
+   └─ PROPRIÉTÉ (référentiel local raw_parcelles_personnes_morales, DGFiP, non noté)
    ↓
 4. Construction DTO + Logging
    ↓
@@ -989,6 +990,39 @@ Pas d'API : le GeoPackage Fusac (~10 Go décompressé) est **téléchargé à la
 
 ---
 
+## 15. Domaine PROPRIÉTÉ
+
+### Responsabilité
+Présumer le type de propriétaire du site pour présélectionner le critère saisi « Type de propriétaire » ([ADR-0063](adr/0063-type-proprietaire-presume-fichier-dgfip.md)). Donnée **non notée** : seule la réponse de l'utilisateur entre dans le calcul.
+
+### Sources utilisées
+
+| Source | Type | Données récupérées |
+|--------|------|-------------------|
+| **DGFiP, fichiers des parcelles des personnes morales** | Référentiel local (`raw_parcelles_personnes_morales`, import `pnpm db:parcelles-personnes-morales:import`) | Catégorie du propriétaire de chaque parcelle détenue par une personne morale, situation au 1er janvier |
+
+Pas d'API : les trois archives de la DGFiP (~420 Mo, ~4 Go décompressés) sont **téléchargées à la main** une fois par an, réduites en un fichier compressé commité de 13 Mo (`apps/api/src/scripts/data/parcelles-personnes-morales.txt.gz`, `pnpm data:parcelles-personnes-morales:preparer`, `unzip` requis), puis réimportées. Ni la dénomination ni le SIREN des propriétaires ne sont conservés.
+
+### Règles de gestion
+
+1. **Prérequis** : identifiants de parcelle exploitables (13 ou 14 caractères), sinon échec (champ manquant `typeProprietairePresume`). Aucune coordonnée n'est nécessaire
+2. **Recherche par identifiant** : la ligne de la commune (5 premiers caractères, code d'arrondissement à Paris, Lyon et Marseille) est décodée, puis la parcelle y est cherchée
+3. **Catégorie de la parcelle**, fixée à la préparation du fichier (`ProprietaireCalculator`) : public (État, collectivités, établissements publics dont les offices publics de l'habitat, formes juridiques 4xxx et 7xxx), privé, société HLM, société d'économie mixte, copropriété ou bien non délimité, plusieurs catégories. Seuls les titulaires d'un droit de propriété comptent
+4. **Type proposé** : public → `public` ; privé et société HLM → `prive` ; société d'économie mixte et plusieurs catégories → `mixte` ; copropriété et bien non délimité → `copro-indivision`
+5. **Parcelle absente du fichier** → `null` : aucune personne morale n'en est propriétaire, le plus souvent un particulier. Aucun « privé » n'en est déduit
+6. **Site multi-parcelle** : un type si toutes les parcelles concordent, `mixte` sinon, `null` dès qu'une parcelle est absente
+7. **Référentiel vide ou lecture en échec** → `undefined`, source échouée
+
+### Champs enrichis
+
+```typescript
+{
+  typeProprietairePresume?: TypeProprietaire | null  // null = aucune personne morale connue ; undefined = référentiel indisponible
+}
+```
+
+---
+
 ## Constantes Globales
 
 ### Cache
@@ -1053,12 +1087,12 @@ expose 16 endpoints, appelés séparément).
 | Énergie | Enedis |
 | Transport | API Service Public, IGN WFS, IGN Itinéraire |
 | Urbanisme | *(aucune : LOVAC, zonage ABC et BPE sont des référentiels locaux)* |
-| Climat, QPV, saturation EnR, ZAE | *(aucune : référentiels locaux)* |
+| Climat, QPV, saturation EnR, ZAE, Propriété | *(aucune : référentiels locaux)* |
 | Zonages | API Carto Nature, API Carto GPU |
 | ENR | ZAER WFS Géoplateforme |
 | Risques, pollution | GéoRisques (1 API, 16 endpoints) |
 
-### Bases Locales (11)
+### Bases Locales (12)
 
 | Domaine | Table | Données | Type |
 |---------|-------|---------|------|
@@ -1073,7 +1107,8 @@ expose 16 endpoints, appelés séparément).
 | QPV | raw_qpv | Quartiers prioritaires de la politique de la ville (ANCT) | PostGIS (spatial) |
 | Saturation réseau EnR | raw_zones_contrainte_enr | Zones de contrainte réseau pour les projets EnR (Enedis/RTE) | PostGIS (spatial) |
 | ZAE | raw_zae | Zones d'activité économique (Cerema, Fusac) | PostGIS (spatial) |
-| **TOTAL** | | | **11** |
+| Propriété | raw_parcelles_personnes_morales | Catégorie de propriétaire des parcelles des personnes morales (DGFiP) | Table de correspondance (commune, parcelles encodées) |
+| **TOTAL** | | | **12** |
 
 Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.registry.ts`) : le `postdeploy` importe celles qui sont vides (ADR-0050). Un test (`docs-enrichissement.spec.ts`) vérifie que ce tableau et ce décompte restent alignés sur le registre.
 
@@ -1147,6 +1182,9 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 
   // === POLLUTION ===
   siteReferencePollue: boolean
+
+  // === PROPRIÉTÉ (non noté, présélectionne typeProprietaire) ===
+  typeProprietairePresume?: TypeProprietaire | null  // null = aucune personne morale connue
 
   // === ZONAGES ===
   zonageEnvironnemental?: string
@@ -1232,6 +1270,7 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
 | Risque inondation | Risques Naturels | `risqueInondation` | GeoRisques TRI + AZI + PAPI + PPR inondation |
 | Risques technologiques | Risques Techno | `presenceRisquesTechnologiques` | GeoRisques SIS + ICPE |
 | Site pollué | Pollution | `siteReferencePollue` | ADEME + SIS + ICPE + CASIAS |
+| Type de propriétaire (présélection) | Propriété | `typeProprietairePresume` | Parcelles des personnes morales DGFiP (local) |
 | Zonage environnemental | Zonages | `zonageEnvironnemental` | API Carto Nature |
 | Zonage patrimonial | Zonages | `zonagePatrimonial` | API Carto GPU |
 | Zonage PLU | Zonages | `zonageReglementaire` | API Carto GPU |
@@ -1319,6 +1358,7 @@ Chaque table est enregistrée dans `IMPORT_DATASETS` (`donnees-externes/imports.
   - `apps/api/src/enrichissement/repositories/zones-contrainte-enr.repository.ts` (`raw_zones_contrainte_enr`, import `pnpm db:zones-contrainte-enr:import`)
   - `apps/api/src/enrichissement/repositories/zae.repository.ts` (`raw_zae`, import `pnpm db:zae:import`)
   - `apps/api/src/enrichissement/repositories/icu.repository.ts` (`raw_icu`, import `pnpm db:icu:import`)
+  - `apps/api/src/enrichissement/repositories/parcelles-personnes-morales.repository.ts` (`raw_parcelles_personnes_morales`, import `pnpm db:parcelles-personnes-morales:import`) : recherche par identifiant de parcelle, sans test spatial
 
 ### ZAER WFS (Zones d'Accélération des Énergies Renouvelables)
 - **URL** : `https://data.geopf.fr/wfs` (typename `zaer:zaer`)

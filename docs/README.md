@@ -35,7 +35,7 @@
            │
            ↓
 ┌──────────────────────┐
-│  ENRICHISSEMENT      │ ←── APIs externes + 11 bases locales
+│  ENRICHISSEMENT      │ ←── APIs externes + 12 bases locales
 │  Domaines métier     │     (IGN, Enedis, GeoRisques, ZAER...)
 └──────────┬───────────┘
            │
@@ -110,11 +110,11 @@ mutafriches/
 
 ### Enrichissement
 
-Le module d'enrichissement interroge une dizaine d'**APIs de données externes** et **11 bases locales** pour pré-remplir automatiquement les critères d'un site (mono ou multi-parcelle) :
+Le module d'enrichissement interroge une dizaine d'**APIs de données externes** et **12 bases locales** pour pré-remplir automatiquement les critères d'un site (mono ou multi-parcelle) :
 
 - **Domaines** : Cadastre, Énergie, Réseau de chaleur, Transport, ITE fret, Urbanisme, Risques Naturels, Risques Technologiques, Pollution, Zonages, ENR/ZAER, Climat/ICU, QPV, Saturation réseau EnR, ZAE, GeoRisques brut
 - **APIs externes** : IGN, BDNB, Enedis, GeoRisques (×16 endpoints, dont CASIAS pour la pollution), API Carto, ZAER WFS, data.gouv.fr...
-- **11 bases locales** : Transport, BPE (commerces), Sites pollués ADEME, ITE fret, LOVAC (logements vacants), Zonage ABC, ICU (îlots de chaleur), Réseaux de chaleur, QPV (quartiers prioritaires), Zones de contrainte réseau EnR (Enedis/RTE), ZAE (zones d'activité économique)
+- **12 bases locales** : Transport, BPE (commerces), Sites pollués ADEME, ITE fret, LOVAC (logements vacants), Zonage ABC, ICU (îlots de chaleur), Réseaux de chaleur, QPV (quartiers prioritaires), Zones de contrainte réseau EnR (Enedis/RTE), ZAE (zones d'activité économique), Parcelles des personnes morales (type de propriétaire présumé)
 - **Multi-parcelle** : Support de 1 à 60 parcelles par site via l'API (20 sur la carte)
 - **Cache 24h** : Optimisation des performances
 

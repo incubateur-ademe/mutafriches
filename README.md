@@ -151,6 +151,7 @@ pnpm db:reseaux-chaleur:import  # Tracés des réseaux de chaleur (France Chaleu
 pnpm db:qpv:import          # Référentiel quartiers prioritaires (QPV, à chaque arrêté)
 pnpm db:zones-contrainte-enr:import  # Zones saturées réseau EnR (Enedis, mensuel — ADR-0046)
 pnpm db:zae:import          # Zones d'activité économique (Cerema Fusac, annuel — ADR-0049)
+pnpm db:parcelles-personnes-morales:import  # Parcelles des personnes morales (DGFiP, annuel — ADR-0063)
 pnpm db:import:all          # Tous les référentiels manquants (base locale neuve : build:nest d'abord — ADR-0050)
 pnpm attributaire:peupler   # Table attributaire depuis la base (--commune=77305, --dry-run ; build:nest d'abord — ADR-0053)
 pnpm integrateurs:lister    # Registre des intégrateurs déclarés (build:nest d'abord — ADR-0055)

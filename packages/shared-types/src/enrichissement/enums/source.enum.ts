@@ -34,4 +34,5 @@ export enum SourceEnrichissement {
   QPV = "QPV-ANCT",
   ZONES_CONTRAINTE_ENR = "Enedis-Zones-Contrainte-EnR",
   ZAE_FUSAC = "ZAE-Fusac-Cerema",
+  PARCELLES_PERSONNES_MORALES = "DGFiP-Personnes-Morales",
 }

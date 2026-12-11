@@ -49,6 +49,7 @@ export const ENRICHIR_REPONSE = `{
   "risqueInondation": "oui",
   "presenceRisquesTechnologiques": true,
   "siteReferencePollue": true,
+  "typeProprietairePresume": "public",
   "zonageReglementaire": "zone-urbaine-u-habitat",
   "zonageEnvironnemental": "hors-zone",
   "zonagePatrimonial": "non-concerne",

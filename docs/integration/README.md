@@ -236,6 +236,8 @@ Trois règles à respecter :
 
 **Pré-remplir `presencePollution`.** La réponse de `POST /enrichissement` contient `siteReferencePollue` (booléen, non noté) : `true` quand une base nationale signale un risque de pollution près du centroïde du site — site pollué ADEME à moins de 500 m, installation classée (ICPE) soumise à autorisation ou à enregistrement, en exploitation ou fermée, à 100 m au plus, secteur d'information sur les sols (SIS) à moins de 1 km, ancien site industriel ou activité de service (CASIAS) à moins de 100 m. Ce n'est pas une pollution avérée : Mutafriches s'en sert pour proposer « Oui » à l'utilisateur, qui confirme ou corrige, et seule la valeur transmise dans `presencePollution` entre dans le calcul.
 
+**Pré-remplir `typeProprietaire`.** La réponse de `POST /enrichissement` contient aussi `typeProprietairePresume` (non noté) : le type de propriétaire lu dans le fichier des parcelles des personnes morales de la DGFiP (`public`, `prive`, `mixte` ou `copro-indivision`). Il vaut `null` dès qu'une parcelle du site n'a aucune personne morale propriétaire connue — c'est le cas des biens de particuliers, absents du fichier — et il est absent si le référentiel est indisponible. Proposez-le à votre utilisateur, qui confirme ou corrige : seule la valeur transmise dans `typeProprietaire` entre dans le calcul.
+
 `GET /evaluation/metadata` sert ces informations de façon exploitable par machine :
 
 - `champsComplementairesRequis` : les 9 champs à transmettre ;

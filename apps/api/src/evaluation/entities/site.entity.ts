@@ -83,6 +83,8 @@ export class Site {
   distanceIteMetres?: number;
   /** Site référencé comme pollué (détection auto via ADEME/SIS/ICPE/CASIAS) */
   siteReferencePollue?: boolean;
+  /** Type de propriétaire présumé (DGFiP) ; `null` = aucune personne morale connue (ADR-0063) */
+  typeProprietairePresume?: TypeProprietaire | null;
   /** Exposition à un îlot de chaleur urbain — informatif, hors scoring (ADR-0034) */
   ilotChaleurUrbain?: IlotChaleurUrbain;
   /** Intensité ICU en °C. null = site hors périmètre d'étude */

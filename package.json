@@ -1,6 +1,6 @@
 {
   "name": "mutafriches",
-  "version": "1.59.1",
+  "version": "1.60.0",
   "private": true,
   "description": "Monorepo pour l'analyse de mutabilité des friches urbaines",
   "packageManager": "pnpm@11.24.0",
@@ -47,8 +47,10 @@
     "db:zones-contrainte-enr:import": "pnpm --filter api run db:zones-contrainte-enr:import",
     "data:zones-contrainte-enr:preparer": "pnpm --filter api run data:zones-contrainte-enr:preparer",
     "db:zae:import": "pnpm --filter api run db:zae:import",
+    "db:parcelles-personnes-morales:import": "pnpm --filter api run db:parcelles-personnes-morales:import",
     "db:import:all": "pnpm --filter api run db:import:all",
     "data:zae:preparer": "pnpm --filter api run data:zae:preparer",
+    "data:parcelles-personnes-morales:preparer": "pnpm --filter api run data:parcelles-personnes-morales:preparer",
     "db:partenaires:seed": "pnpm --filter api run db:partenaires:seed",
     "partenaires:prefetch": "pnpm --filter api run partenaires:prefetch",
     "partenaires:resolve-idu": "pnpm --filter api run partenaires:resolve-idu",

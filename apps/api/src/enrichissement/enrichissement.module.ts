@@ -15,6 +15,7 @@ import { IteFretEnrichissementService } from "./services/transport/ite-fret-enri
 import { IcuEnrichissementService } from "./services/climat/icu-enrichissement.service";
 import { QpvEnrichissementService } from "./services/qpv/qpv-enrichissement.service";
 import { ZaeEnrichissementService } from "./services/zae/zae-enrichissement.service";
+import { ProprieteEnrichissementService } from "./services/propriete/propriete-enrichissement.service";
 import { SaturationReseauEnrEnrichissementService } from "./services/reseau-electrique-enr/saturation-reseau-enr-enrichissement.service";
 import { UrbanismeEnrichissementService } from "./services/urbanisme/urbanisme-enrichissement.service";
 import { RisquesNaturelsEnrichissementService } from "./services/risques-naturels/risques-naturels-enrichissement.service";
@@ -83,6 +84,7 @@ import { ReseauxChaleurRepository } from "./repositories/reseaux-chaleur.reposit
 import { IcuRepository } from "./repositories/icu.repository";
 import { QpvRepository } from "./repositories/qpv.repository";
 import { ZaeRepository } from "./repositories/zae.repository";
+import { ParcellesPersonnesMoralesRepository } from "./repositories/parcelles-personnes-morales.repository";
 import { ZonesContrainteEnrRepository } from "./repositories/zones-contrainte-enr.repository";
 import { BdnbCacheRepository } from "./repositories/bdnb-cache.repository";
 import { SurfaceBatieService } from "./services/cadastre/surface-batie.service";
@@ -107,6 +109,7 @@ import { AttributaireCoreModule } from "../attributaire/attributaire-core.module
     IcuRepository,
     QpvRepository,
     ZaeRepository,
+    ParcellesPersonnesMoralesRepository,
     ZonesContrainteEnrRepository,
     BdnbCacheRepository,
 
@@ -120,6 +123,7 @@ import { AttributaireCoreModule } from "../attributaire/attributaire-core.module
     IcuEnrichissementService,
     QpvEnrichissementService,
     ZaeEnrichissementService,
+    ProprieteEnrichissementService,
     SaturationReseauEnrEnrichissementService,
     UrbanismeEnrichissementService,
     RisquesNaturelsEnrichissementService,
