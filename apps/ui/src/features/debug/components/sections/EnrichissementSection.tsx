@@ -183,6 +183,9 @@ export const EnrichissementSection: React.FC<EnrichissementSectionProps> = ({
             {formatBoolean(enrichmentData.siteReferencePollue)}
           </span>
         </dd>
+
+        <dt>Type de propri&eacute;taire pr&eacute;sum&eacute;</dt>
+        <dd>{enrichmentData.typeProprietairePresume ?? "Aucun"}</dd>
       </dl>
 
       {/* Zonages */}

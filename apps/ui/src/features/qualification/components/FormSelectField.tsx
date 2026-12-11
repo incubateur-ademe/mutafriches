@@ -26,6 +26,8 @@ interface FormSelectFieldProps {
   error?: string;
   /** Contenu du tooltip */
   tooltip?: React.ReactNode;
+  /** Mention discrète sous le champ (origine d'une valeur pré-remplie, par exemple) */
+  mention?: string;
 }
 
 /**
@@ -37,7 +39,12 @@ export const FormSelectField: React.FC<FormSelectFieldProps> = ({
   onChange,
   error,
   tooltip,
+  mention,
 }) => {
+  const descriptions = [error && `${field.id}-error`, mention && `${field.id}-mention`]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className="fr-col-12 fr-col-md-6">
       <div className={`fr-select-group ${error ? "fr-select-group--error" : ""}`}>
@@ -63,7 +70,7 @@ export const FormSelectField: React.FC<FormSelectFieldProps> = ({
           name={field.name}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-describedby={error ? `${field.id}-error` : undefined}
+          aria-describedby={descriptions || undefined}
         >
           {field.options.map((option) => (
             <option key={option.value || "empty"} value={option.value}>
@@ -74,6 +81,11 @@ export const FormSelectField: React.FC<FormSelectFieldProps> = ({
         {error && (
           <p className="fr-error-text" id={`${field.id}-error`}>
             {error}
+          </p>
+        )}
+        {mention && (
+          <p className="fr-hint-text fr-mt-1v" id={`${field.id}-mention`}>
+            {mention}
           </p>
         )}
       </div>

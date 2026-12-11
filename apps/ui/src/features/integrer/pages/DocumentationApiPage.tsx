@@ -509,6 +509,15 @@ export function DocumentationApiPage() {
                 proposer une réponse à <code>presencePollution</code>, que votre utilisateur
                 confirme ou corrige.
               </p>
+              <p>
+                <code>typeProprietairePresume</code> donne le type de propriétaire lu dans le
+                fichier des parcelles des personnes morales de la DGFiP (<code>public</code>,{" "}
+                <code>prive</code>, <code>mixte</code> ou <code>copro-indivision</code>). Il vaut{" "}
+                <code>null</code> dès qu'une parcelle du site n'a aucune personne morale
+                propriétaire connue, ce qui est le cas des biens de particuliers. Il n'est pas noté
+                : servez-vous-en pour proposer une réponse à <code>typeProprietaire</code>, que
+                votre utilisateur confirme ou corrige.
+              </p>
             </DsfrAccordion>
           </div>
         </Etape>
