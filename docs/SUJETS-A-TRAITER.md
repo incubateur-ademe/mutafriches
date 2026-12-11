@@ -494,6 +494,34 @@ Format d'une entrée :
   cas échéant, un lien dans la politique de confidentialité qui pose un marqueur en
   `localStorage` et coupe `visitorId` des événements et des évaluations
 
+## Type de propriétaire présumé
+
+### Valeur par défaut côté serveur pour les intégrateurs
+
+- **Origine** : ADR-0063
+- **Écarté parce que** : appliquer `typeProprietairePresume` quand un intégrateur envoie `ne-sait-pas` reviendrait à noter une donnée non confirmée
+- **Préalable** : mesurer sur `evaluations` le taux de correction de la présélection par les utilisateurs du site
+
+### Propriétaire supposé dans l'export CNIG
+
+- **Origine** : ADR-0063
+- **Écarté parce que** : le standard distingue le propriétaire connu du propriétaire supposé, à l'image de la pollution supposée (ADR-0056) ; l'attribut reste à choisir
+- **Préalable** : arbitrage sur l'attribut CNIG, puis mise à jour de `docs/export-cnig.md`
+
+### Rappel annuel du millésime DGFiP
+
+- **Origine** : ADR-0063
+- **Écarté parce que** : la régénération du fichier dépend d'un téléchargement manuel, sans rappel automatique
+- **Préalable** : reprendre le workflow d'issue mensuelle des zones de contrainte EnR (ADR-0046), en annuel, à la publication de novembre
+
+### Fichiers fonciers du Cerema
+
+- **Origine** : veille du 2026-12-10 sur les sources de propriété
+- **Écarté parce que** : accès restreint aux ayants droit, et réexposition publique d'une donnée dérivée non tranchée ; ils couvriraient pourtant les particuliers
+- **Préalable** : réponse du Cerema (datafoncier@cerema.fr) sur l'éligibilité et la diffusion d'un type de propriétaire agrégé
+
+---
+
 ## Ménage
 
 ### Code mort dans l'UI
