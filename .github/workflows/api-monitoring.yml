@@ -42,10 +42,13 @@ jobs:
         with:
           sparse-checkout: .github/scripts
 
+      # Sans pnpm installé, le cache automatique (packageManager du package.json) fait échouer
+      # l'étape ; le script n'utilise que des modules intégrés à Node.
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version-file: ".node-version"
+          package-manager-cache: false
 
       - name: Relève les sources externes et tient les issues à jour
         env:
@@ -68,6 +71,7 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version-file: ".node-version"
+          package-manager-cache: false
 
       - name: Relève les sources externes
         env:
