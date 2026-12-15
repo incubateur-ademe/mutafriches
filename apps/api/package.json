@@ -78,7 +78,7 @@
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
-    "helmet": "8.3.0",
+    "helmet": "9.0.0",
     "jsonwebtoken": "^9.0.3",
     "postgres": "^4.2.0",
     "reflect-metadata": "^0.2.2",
